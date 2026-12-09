@@ -1,0 +1,153 @@
+
+/* =================================
+   FOODIE'S - GLOBAL DESIGN SYSTEM
+================================= */
+
+/* Google Font fallback and variables */
+
+:root {
+    --primary: #D95D32;
+    --primary-dark: #B94725;
+
+    --background: #F8F5EF;
+    --surface: #FFFFFF;
+
+    --text-dark: #28231F;
+    --text-light: #756C63;
+
+    --border: #EAE3D9;
+
+    --font-main: 'DM Sans', sans-serif;
+    --font-heading: 'Playfair Display', serif;
+
+    --container-width: 1200px;
+
+    --radius: 14px;
+
+    --shadow:
+        0 8px 30px rgba(40, 35, 31, 0.07);
+}
+
+/* Reset */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: var(--font-main);
+    background: var(--background);
+    color: var(--text-dark);
+    line-height: 1.6;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+}
+
+ul {
+    list-style: none;
+}
+
+/* Reusable container */
+
+.container {
+    width: min(90%, var(--container-width));
+    margin: 0 auto;
+}
+
+/* Reusable section spacing */
+
+.section-padding {
+    padding: 90px 0;
+}
+
+/* Common buttons */
+
+.primary-btn,
+.secondary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 25px;
+    border-radius: 8px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+}
+
+.primary-btn {
+    background: var(--primary);
+    color: white;
+}
+
+.primary-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-3px);
+}
+
+.secondary-btn {
+    border: 1px solid var(--border);
+    background: white;
+    color: var(--text-dark);
+}
+
+.secondary-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* Common section headings */
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.section-heading > span {
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.section-heading h2 {
+    font-family: var(--font-heading);
+    font-size: clamp(28px, 4vw, 40px);
+    margin: 10px 0;
+}
+
+.section-heading p {
+    color: var(--text-light);
+}
+
+/* Responsive spacing */
+
+@media (max-width: 768px) {
+
+    .section-padding {
+        padding: 60px 0;
+    }
+
+    .container {
+        width: 92%;
+    }
+
+}

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="../css/auth.css" />
+    <title>Create Account | Foodie's</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/auth.css" />
+  </head>
+
+  <body>
+    <main class="auth-page">
+      <section class="auth-visual">
+        <div class="brand">
+          <span class="brand-icon">F</span>
+          <span>Foodie's</span>
+        </div>
+
+        <div class="visual-content">
+          <span class="eyebrow">GOOD FOOD. GOOD MOOD.</span>
+
+          <h1>Your favourite food is just a few clicks away.</h1>
+
+          <p>
+            Create your Foodie's account and enjoy a simpler, faster and more
+            delicious ordering experience.
+          </p>
+        </div>
+
+        <div class="visual-footer">Freshly prepared. Happily delivered.</div>
+      </section>
+
+      <section class="auth-form-section">
+        <div class="auth-form-container">
+          <a href="index.html" class="back-link"> ← Back to Home </a>
+
+          <div class="mobile-brand">
+            <span class="brand-icon">F</span>
+            <span>Foodie's</span>
+          </div>
+
+          <div class="form-heading">
+            <span class="eyebrow">JOIN FOODIE'S</span>
+            <h2>Create your account</h2>
+            <p>Enter your details to get started.</p>
+          </div>
+
+          <form id="registerForm">
+            <div class="form-group">
+              <label for="fullName">Full Name</label>
+              <input
+                type="text"
+                id="fullName"
+                placeholder="Enter your full name"
+                autocomplete="name"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email Address</label>
+              <input
+                type="email"
+                id="email"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="phone">Mobile Number</label>
+              <input
+                type="tel"
+                id="phone"
+                placeholder="10-digit mobile number"
+                pattern="[6-9][0-9]{9}"
+                maxlength="10"
+                autocomplete="tel"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="password">Password</label>
+              <input
+                type="password"
+                id="password"
+                placeholder="Create a password"
+                minlength="8"
+                autocomplete="new-password"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="confirmPassword">Confirm Password</label>
+              <input
+                type="password"
+                id="confirmPassword"
+                placeholder="Re-enter your password"
+                minlength="8"
+                autocomplete="new-password"
+                required
+              />
+            </div>
+
+            <div
+              id="registerMessage"
+              class="form-message"
+              role="status"
+              aria-live="polite"
+            ></div>
+
+            <button type="submit" id="registerButton" class="auth-button">
+              Create Account
+              <span>→</span>
+            </button>
+          </form>
+
+          <p class="auth-switch">
+            Already have an account?
+            <a href="login.html">Sign in</a>
+          </p>
+
+          <p class="terms">
+            By creating an account, you agree to our Terms of Service and
+            Privacy Policy.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="../js/register.js"></script>
+  </body>
+</html>

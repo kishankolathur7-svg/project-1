@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Reserve a Table | Foodie's</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/style.css" />
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #f8f5ef;
+        color: #28231f;
+        font-family: "DM Sans", sans-serif;
+      }
+
+      .booking-header {
+        background: #fff;
+        padding: 18px 7%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+      }
+
+      .booking-logo {
+        font-family: "Playfair Display", serif;
+        font-size: 27px;
+        font-weight: 800;
+        color: #28231f;
+        text-decoration: none;
+      }
+
+      .booking-logo span {
+        color: #d95d32;
+      }
+
+      .booking-header a.back-home {
+        color: #d95d32;
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .booking-section {
+        min-height: 90vh;
+        padding: 55px 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .booking-card {
+        width: 100%;
+        max-width: 720px;
+        background: #fff;
+        padding: 42px;
+        border-radius: 18px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.07);
+      }
+
+      .booking-tag {
+        display: block;
+        text-align: center;
+        color: #d95d32;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        margin-bottom: 12px;
+      }
+
+      .booking-card h1 {
+        font-family: "Playfair Display", serif;
+        text-align: center;
+        font-size: 38px;
+        margin: 0 0 12px;
+      }
+
+      .booking-subtitle {
+        text-align: center;
+        color: #817970;
+        line-height: 1.7;
+        margin-bottom: 32px;
+      }
+
+      .booking-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .form-group.full {
+        grid-column: 1 / -1;
+      }
+
+      .form-group label {
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .form-group input,
+      .form-group select,
+      .form-group textarea {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid #e5dfd7;
+        border-radius: 9px;
+        background: #fff;
+        color: #28231f;
+        font-family: inherit;
+        font-size: 14px;
+        outline: none;
+      }
+
+      .form-group input:focus,
+      .form-group select:focus,
+      .form-group textarea:focus {
+        border-color: #d95d32;
+        box-shadow: 0 0 0 3px rgba(217, 93, 50, 0.1);
+      }
+
+      .form-group textarea {
+        min-height: 100px;
+        resize: vertical;
+      }
+
+      .booking-button {
+        grid-column: 1 / -1;
+        padding: 16px;
+        border: none;
+        border-radius: 9px;
+        background: #d95d32;
+        color: #fff;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+
+      .booking-button:hover {
+        background: #b94724;
+        transform: translateY(-2px);
+      }
+
+      .booking-button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      #bookingMessage {
+        grid-column: 1 / -1;
+        text-align: center;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.6;
+      }
+
+      .booking-note {
+        margin-top: 22px;
+        padding: 14px;
+        background: #f8f5ef;
+        border-radius: 9px;
+        color: #817970;
+        font-size: 13px;
+        text-align: center;
+      }
+
+      .booking-footer {
+        text-align: center;
+        padding: 20px;
+        color: #817970;
+        font-size: 13px;
+      }
+
+      @media (max-width: 600px) {
+        .booking-card {
+          padding: 28px 20px;
+        }
+
+        .booking-card h1 {
+          font-size: 30px;
+        }
+
+        .booking-form {
+          grid-template-columns: 1fr;
+        }
+
+        .form-group.full,
+        .booking-button,
+        #bookingMessage {
+          grid-column: 1;
+        }
+
+        .booking-header {
+          padding: 15px 5%;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- HEADER -->
+    <header class="booking-header">
+      <a href="index.html" class="booking-logo"> Foodie's<span>.</span> </a>
+
+      <a href="index.html" class="back-home"> ← Back to Home </a>
+    </header>
+
+    <!-- CUSTOMER BOOKING FORM -->
+    <main>
+      <section class="booking-section">
+        <div class="booking-card">
+          <span class="booking-tag"> FOODIE'S DINING EXPERIENCE </span>
+
+          <h1>Reserve Your Table</h1>
+
+          <p class="booking-subtitle">
+            Good food, great company and unforgettable moments. Reserve your
+            table with us today.
+          </p>
+
+          <form id="reservationForm" class="booking-form">
+            <!-- CUSTOMER NAME -->
+            <div class="form-group">
+              <label for="customerName"> Full Name * </label>
+
+              <input
+                type="text"
+                id="customerName"
+                name="customerName"
+                placeholder="Enter your full name"
+                minlength="2"
+                maxlength="100"
+                required
+              />
+            </div>
+
+            <!-- PHONE -->
+            <div class="form-group">
+              <label for="phone"> Mobile Number * </label>
+
+              <input
+                type="tel"
+                id="phone"
+                name="phone"
+                placeholder="10-digit mobile number"
+                pattern="[0-9]{10}"
+                maxlength="10"
+                required
+              />
+            </div>
+
+            <!-- EMAIL -->
+            <div class="form-group full">
+              <label for="email"> Email Address * </label>
+
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Enter your email address"
+                maxlength="254"
+                required
+              />
+            </div>
+
+            <!-- DATE -->
+            <div class="form-group">
+              <label for="reservationDate"> Booking Date * </label>
+
+              <input
+                type="date"
+                id="reservationDate"
+                name="reservationDate"
+                required
+              />
+            </div>
+
+            <!-- TIME -->
+            <div class="form-group">
+              <label for="reservationTime"> Booking Time * </label>
+
+              <select id="reservationTime" name="reservationTime" required>
+                <option value="">Select time</option>
+                <option value="11:00">11:00 AM</option>
+                <option value="12:00">12:00 PM</option>
+                <option value="13:00">1:00 PM</option>
+                <option value="14:00">2:00 PM</option>
+                <option value="18:00">6:00 PM</option>
+                <option value="19:00">7:00 PM</option>
+                <option value="20:00">8:00 PM</option>
+                <option value="21:00">9:00 PM</option>
+              </select>
+            </div>
+
+            <!-- GUESTS -->
+            <div class="form-group full">
+              <label for="guests"> Number of Guests * </label>
+
+              <select id="guests" name="guests" required>
+                <option value="">Select number of guests</option>
+                <option value="1">1 Guest</option>
+                <option value="2">2 Guests</option>
+                <option value="3">3 Guests</option>
+                <option value="4">4 Guests</option>
+                <option value="5">5 Guests</option>
+                <option value="6">6 Guests</option>
+                <option value="8">8 Guests</option>
+                <option value="10">10 Guests</option>
+              </select>
+            </div>
+
+            <!-- SPECIAL REQUEST -->
+            <div class="form-group full">
+              <label for="specialRequest"> Special Requests (Optional) </label>
+
+              <textarea
+                id="specialRequest"
+                name="specialRequest"
+                placeholder="Birthday celebration, anniversary, seating preference..."
+                maxlength="500"
+              ></textarea>
+            </div>
+
+            <!-- SUBMIT -->
+            <button type="submit" class="booking-button" id="bookingButton">
+              Book My Table →
+            </button>
+
+            <!-- MESSAGE -->
+            <p id="bookingMessage" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="booking-note">
+            Your reservation request will be submitted for confirmation.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="booking-footer">
+      © 2026 Foodie's. All rights reserved.
+    </footer>
+
+    <!-- SUPABASE BOOKING JAVASCRIPT -->
+    <script type="module" src="../js/reservation-booking.js"></script>
+  </body>
+</html>

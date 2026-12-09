@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Foodie's | Menu Management</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/admin.css" />
+
+    <style>
+      .menu-management {
+        padding: 30px;
+      }
+
+      .menu-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+      }
+
+      .menu-heading h1 {
+        font-family: "Playfair Display", serif;
+        font-size: 38px;
+        margin: 8px 0;
+        color: #28231f;
+      }
+
+      .menu-heading p {
+        color: #817970;
+      }
+
+      .menu-eyebrow {
+        color: #d95d32;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+
+      .menu-add-button {
+        background: #d95d32;
+        color: white;
+        border: none;
+        border-radius: 9px;
+        padding: 15px 22px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .menu-add-button:hover {
+        background: #b94724;
+      }
+
+      .menu-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        margin-bottom: 30px;
+      }
+
+      .menu-stat-card {
+        background: white;
+        border-radius: 18px;
+        padding: 28px;
+      }
+
+      .menu-stat-card p {
+        color: #817970;
+        margin-bottom: 12px;
+      }
+
+      .menu-stat-card h2 {
+        font-size: 34px;
+        color: #28231f;
+      }
+
+      .menu-panel {
+        background: white;
+        padding: 30px;
+        border-radius: 18px;
+      }
+
+      .menu-panel h2 {
+        font-size: 25px;
+        margin-bottom: 8px;
+      }
+
+      .menu-toolbar {
+        display: flex;
+        gap: 14px;
+        margin: 25px 0;
+        flex-wrap: wrap;
+      }
+
+      .menu-toolbar input,
+      .menu-toolbar select {
+        padding: 13px 15px;
+        border: 1px solid #e5dfd7;
+        border-radius: 9px;
+        font-family: inherit;
+        font-size: 14px;
+        background: white;
+      }
+
+      .menu-toolbar input {
+        flex: 1;
+        min-width: 200px;
+      }
+
+      .menu-table-wrapper {
+        overflow-x: auto;
+      }
+
+      .menu-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 850px;
+      }
+
+      .menu-table th {
+        background: #f8f5ef;
+        color: #817970;
+        text-align: left;
+        padding: 16px;
+        font-size: 12px;
+        letter-spacing: 1px;
+        white-space: nowrap;
+      }
+
+      .menu-table td {
+        padding: 15px;
+        border-bottom: 1px solid #eee9e2;
+        font-size: 14px;
+      }
+
+      .menu-food-image {
+        width: 58px;
+        height: 58px;
+        object-fit: cover;
+        border-radius: 9px;
+        background: #f8f5ef;
+      }
+
+      .menu-status {
+        display: inline-block;
+        padding: 7px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .menu-status.available {
+        background: #e4f5e9;
+        color: #218346;
+      }
+
+      .menu-status.unavailable {
+        background: #fde9e6;
+        color: #c0392b;
+      }
+
+      .menu-actions {
+        display: flex;
+        gap: 7px;
+      }
+
+      .menu-edit-btn,
+      .menu-delete-btn,
+      .menu-toggle-btn {
+        border: none;
+        border-radius: 7px;
+        padding: 9px 11px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 12px;
+      }
+
+      .menu-edit-btn {
+        background: #fff1e9;
+        color: #d95d32;
+      }
+
+      .menu-delete-btn {
+        background: #fde9e6;
+        color: #c0392b;
+      }
+
+      .menu-toggle-btn {
+        background: #e9efff;
+        color: #3455a4;
+      }
+
+      .menu-message {
+        margin-top: 20px;
+        color: #817970;
+        font-size: 14px;
+      }
+
+      /* ADD / EDIT MODAL */
+
+      .menu-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgba(0, 0, 0, 0.55);
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .menu-modal.active {
+        display: flex;
+      }
+
+      .menu-modal-card {
+        background: white;
+        width: 100%;
+        max-width: 600px;
+        max-height: 90vh;
+        overflow-y: auto;
+        border-radius: 16px;
+        padding: 30px;
+      }
+
+      .menu-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+      }
+
+      .menu-close {
+        border: none;
+        background: none;
+        font-size: 27px;
+        cursor: pointer;
+      }
+
+      .menu-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+
+      .menu-form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .menu-form-group.full {
+        grid-column: 1 / -1;
+      }
+
+      .menu-form-group label {
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .menu-form-group input,
+      .menu-form-group textarea,
+      .menu-form-group select {
+        width: 100%;
+        padding: 13px;
+        border: 1px solid #e5dfd7;
+        border-radius: 8px;
+        font-family: inherit;
+      }
+
+      .menu-form-group textarea {
+        min-height: 90px;
+        resize: vertical;
+      }
+
+      .menu-image-help {
+        color: #817970;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .menu-image-preview {
+        display: none;
+        width: 150px;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid #e5dfd7;
+        background: #f8f5ef;
+        margin-top: 8px;
+      }
+
+      .menu-image-preview.visible {
+        display: block;
+      }
+
+      .menu-form-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 10px;
+      }
+
+      .menu-cancel-button {
+        padding: 13px 20px;
+        border: 1px solid #ddd;
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .menu-save-button {
+        padding: 13px 22px;
+        border: none;
+        background: #d95d32;
+        color: white;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .menu-save-button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      @media (max-width: 900px) {
+        .menu-stats {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .menu-management {
+          padding: 18px;
+        }
+
+        .menu-panel {
+          padding: 18px;
+        }
+
+        .menu-form {
+          grid-template-columns: 1fr;
+        }
+
+        .menu-form-group.full,
+        .menu-form-actions {
+          grid-column: 1;
+        }
+
+        .menu-heading h1 {
+          font-size: 30px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="admin-container">
+      <!-- SIDEBAR -->
+
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <h2>Foodie's<span>.</span></h2>
+          <p>ADMIN PANEL</p>
+        </div>
+
+        <div class="sidebar-menu">
+          <p class="sidebar-label">MAIN MENU</p>
+
+          <a href="dashboard.html" class="sidebar-link"> ▦ &nbsp; Dashboard </a>
+
+          <a href="orders.html" class="sidebar-link">
+            ▤ &nbsp; Manage Orders
+          </a>
+
+          <a href="menu.html" class="sidebar-link active">
+            ♨ &nbsp; Manage Menu
+          </a>
+
+          <a href="customers.html" class="sidebar-link"> ♙ &nbsp; Customers </a>
+
+          <a href="reservations.html" class="sidebar-link">
+            ▣ &nbsp; Reservations
+          </a>
+        </div>
+
+        <div class="sidebar-bottom">
+          <a href="../templates/index.html"> ← Back to Website </a>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+
+      <main class="main-content">
+        <section class="menu-management">
+          <div class="menu-heading">
+            <div>
+              <span class="menu-eyebrow"> RESTAURANT MANAGEMENT </span>
+
+              <h1>Menu Management</h1>
+
+              <p>Manage your restaurant's food items and availability.</p>
+            </div>
+
+            <button
+              class="menu-add-button"
+              id="addMenuItemButton"
+              type="button"
+            >
+              + Add New Food
+            </button>
+          </div>
+
+          <!-- STATISTICS -->
+
+          <div class="menu-stats">
+            <div class="menu-stat-card">
+              <p>Total Menu Items</p>
+              <h2 id="totalMenuItems">0</h2>
+            </div>
+
+            <div class="menu-stat-card">
+              <p>Available Items</p>
+              <h2 id="availableMenuItems">0</h2>
+            </div>
+
+            <div class="menu-stat-card">
+              <p>Unavailable Items</p>
+              <h2 id="unavailableMenuItems">0</h2>
+            </div>
+          </div>
+
+          <!-- MENU TABLE -->
+
+          <div class="menu-panel">
+            <h2>Restaurant Menu</h2>
+
+            <p>View, update and manage your food items.</p>
+
+            <div class="menu-toolbar">
+              <input
+                type="search"
+                id="menuSearch"
+                placeholder="Search food items..."
+              />
+
+              <select id="menuCategoryFilter">
+                <option value="all">All Categories</option>
+              </select>
+
+              <select id="menuAvailabilityFilter">
+                <option value="all">All Items</option>
+                <option value="available">Available</option>
+                <option value="unavailable">Unavailable</option>
+              </select>
+
+              <button
+                class="menu-cancel-button"
+                id="refreshMenuButton"
+                type="button"
+              >
+                ↻ Refresh
+              </button>
+            </div>
+
+            <div class="menu-table-wrapper">
+              <table class="menu-table">
+                <thead>
+                  <tr>
+                    <th>IMAGE</th>
+                    <th>FOOD NAME</th>
+                    <th>CATEGORY</th>
+                    <th>PRICE</th>
+                    <th>AVAILABILITY</th>
+                    <th>ACTIONS</th>
+                  </tr>
+                </thead>
+
+                <tbody id="menuTableBody">
+                  <tr>
+                    <td colspan="6">Loading menu items...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="menu-message" id="menuMessage">
+              Connecting to menu database...
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ADD / EDIT FOOD MODAL -->
+
+    <div class="menu-modal" id="menuModal">
+      <div class="menu-modal-card">
+        <div class="menu-modal-header">
+          <h2 id="menuModalTitle">Add New Food Item</h2>
+
+          <button type="button" class="menu-close" id="closeMenuModal">
+            &times;
+          </button>
+        </div>
+
+        <form id="menuForm" class="menu-form">
+          <input type="hidden" id="menuItemId" />
+
+          <div class="menu-form-group full">
+            <label for="foodName">Food Name *</label>
+
+            <input
+              type="text"
+              id="foodName"
+              maxlength="120"
+              required
+              placeholder="Enter food name"
+            />
+          </div>
+
+          <div class="menu-form-group full">
+            <label for="foodDescription">Description</label>
+
+            <textarea
+              id="foodDescription"
+              maxlength="1000"
+              placeholder="Describe your food item"
+            ></textarea>
+          </div>
+
+          <div class="menu-form-group">
+            <label for="foodPrice">Price (₹) *</label>
+
+            <input
+              type="number"
+              id="foodPrice"
+              min="0.01"
+              max="99999999"
+              step="0.01"
+              required
+              placeholder="Enter price"
+            />
+          </div>
+
+          <div class="menu-form-group">
+            <label for="foodCategory">Category *</label>
+
+            <input
+              type="text"
+              id="foodCategory"
+              maxlength="80"
+              list="menuCategorySuggestions"
+              required
+              placeholder="e.g. Starters"
+            />
+
+            <datalist id="menuCategorySuggestions"></datalist>
+          </div>
+
+          <!-- FOOD PHOTO UPLOAD -->
+
+          <div class="menu-form-group full">
+            <label for="foodImageFile">Food Photo</label>
+
+            <input
+              type="file"
+              id="foodImageFile"
+              accept="image/jpeg,image/png,image/webp"
+            />
+
+            <p class="menu-image-help">
+              Choose a JPG, PNG or WebP photo. Maximum file size: 5 MB. The
+              photo will be uploaded to Foodie's Supabase Storage.
+            </p>
+
+            <img
+              id="foodImagePreview"
+              class="menu-image-preview"
+              alt="Selected food photo preview"
+            />
+          </div>
+
+          <div class="menu-form-group full">
+            <label for="foodAvailability">Availability</label>
+
+            <select id="foodAvailability">
+              <option value="true">Available</option>
+              <option value="false">Unavailable</option>
+            </select>
+          </div>
+
+          <div class="menu-form-actions">
+            <button
+              type="button"
+              class="menu-cancel-button"
+              id="cancelMenuButton"
+            >
+              Cancel
+            </button>
+
+            <button type="submit" class="menu-save-button" id="saveMenuButton">
+              Save Food Item
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="../js/menu-management.js"></script>
+  </body>
+</html>

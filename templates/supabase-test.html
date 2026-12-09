@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Foodie's Supabase Connection Test</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        background: #f8f5ef;
+        color: #28231f;
+        margin: 0;
+        padding: 30px;
+      }
+
+      .test-card {
+        max-width: 650px;
+        margin: 70px auto;
+        padding: 35px;
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+      }
+
+      h1 {
+        color: #d95d32;
+        margin-bottom: 10px;
+      }
+
+      .subtitle {
+        color: #777;
+        line-height: 1.6;
+      }
+
+      #result {
+        margin-top: 25px;
+        padding: 20px;
+        border-radius: 10px;
+        background: #f5f5f5;
+        line-height: 1.8;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .success {
+        color: #15803d;
+        background: #eaf8ef !important;
+      }
+
+      .error {
+        color: #b91c1c;
+        background: #fef0f0 !important;
+      }
+
+      button {
+        margin-top: 20px;
+        padding: 13px 22px;
+        border: none;
+        border-radius: 8px;
+        background: #d95d32;
+        color: white;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #bd4924;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="test-card">
+      <h1>Foodie's Database Test</h1>
+
+      <p class="subtitle">
+        Testing the connection between your Foodie's website and Supabase
+        database.
+      </p>
+
+      <div id="result">Connecting to Supabase...</div>
+
+      <button id="testAgain">Test Connection Again</button>
+    </div>
+
+    <script type="module">
+      import { supabase } from "../js/supabase.js";
+
+      const result = document.getElementById("result");
+      const testAgain = document.getElementById("testAgain");
+
+      async function testConnection() {
+        result.className = "";
+        result.textContent = "Connecting to Supabase...";
+
+        try {
+          const { data, error } = await supabase
+            .from("menu_items")
+            .select("id, name, price, category")
+            .limit(5);
+
+          if (error) {
+            throw error;
+          }
+
+          result.className = "success";
+
+          result.textContent =
+            "SUCCESS!\n\n" +
+            "Foodie's is connected to Supabase.\n\n" +
+            "Database: Connected\n" +
+            "Table: menu_items\n" +
+            "Menu records found: " +
+            data.length;
+
+          console.log("Supabase connection successful!");
+          console.log("Menu data:", data);
+        } catch (error) {
+          result.className = "error";
+
+          result.textContent =
+            "CONNECTION FAILED\n\n" +
+            "Error: " +
+            error.message +
+            "\n\nCheck your Project URL, publishable key, " +
+            "network connection and database permissions.";
+
+          console.error("Supabase error:", error);
+        }
+      }
+
+      testAgain.addEventListener("click", testConnection);
+
+      testConnection();
+    </script>
+  </body>
+</html>
