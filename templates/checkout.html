@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Checkout | Foodie's</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/home.css" />
+    <link rel="stylesheet" href="../css/checkout.css" />
+  </head>
+
+  <body>
+    <!-- HEADER -->
+    <header class="header">
+      <nav class="navbar container">
+        <a href="index.html" class="logo"> Foodie's<span>.</span> </a>
+
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="menu.html">Menu</a></li>
+          <li><a href="index.html#about">About</a></li>
+          <li><a href="reservation.html">Reservations</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-link">
+            Cart <span class="cart-count">0</span>
+          </a>
+
+          <a href="login.html" class="login-btn">Login</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="checkout-page">
+      <div class="container">
+        <div class="checkout-heading">
+          <span>ALMOST THERE</span>
+          <h1>Complete Your Order</h1>
+          <p>Enter your delivery details and enjoy your favourite food.</p>
+        </div>
+
+        <div id="checkoutEmpty" class="checkout-empty" hidden>
+          <h2>Your cart is empty</h2>
+          <p>Add some delicious food before proceeding to checkout.</p>
+          <a href="menu.html" class="checkout-back-link">Explore Menu</a>
+        </div>
+
+        <div class="checkout-layout" id="checkoutLayout">
+          <!-- CUSTOMER DETAILS -->
+          <section class="checkout-form-card">
+            <h2>Delivery Details</h2>
+            <p class="form-description">Where should we deliver your order?</p>
+
+            <form id="checkoutForm">
+              <div class="form-group">
+                <label for="customerName">Full Name *</label>
+                <input
+                  type="text"
+                  id="customerName"
+                  name="customerName"
+                  placeholder="Enter your full name"
+                  autocomplete="name"
+                  required
+                  minlength="2"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="customerPhone">Mobile Number *</label>
+                <input
+                  type="tel"
+                  id="customerPhone"
+                  name="customerPhone"
+                  placeholder="Enter 10-digit mobile number"
+                  autocomplete="tel"
+                  inputmode="numeric"
+                  pattern="[6-9][0-9]{9}"
+                  maxlength="10"
+                  required
+                />
+                <small>Enter a valid 10-digit Indian mobile number.</small>
+              </div>
+
+              <div class="form-group">
+                <label for="customerEmail">Email Address</label>
+                <input
+                  type="email"
+                  id="customerEmail"
+                  name="customerEmail"
+                  placeholder="Enter your email address"
+                  autocomplete="email"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="customerAddress">House / Street Address *</label>
+                <textarea
+                  id="customerAddress"
+                  name="customerAddress"
+                  rows="3"
+                  placeholder="House number, street and area"
+                  autocomplete="street-address"
+                  required
+                ></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="customerCity">City *</label>
+                  <input
+                    type="text"
+                    id="customerCity"
+                    name="customerCity"
+                    placeholder="City"
+                    autocomplete="address-level2"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="customerPincode">PIN Code *</label>
+                  <input
+                    type="text"
+                    id="customerPincode"
+                    name="customerPincode"
+                    placeholder="6-digit PIN code"
+                    inputmode="numeric"
+                    pattern="[0-9]{6}"
+                    maxlength="6"
+                    autocomplete="postal-code"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="deliveryInstructions">
+                  Delivery Instructions (Optional)
+                </label>
+                <textarea
+                  id="deliveryInstructions"
+                  name="deliveryInstructions"
+                  rows="2"
+                  placeholder="Landmark, gate instructions, etc."
+                ></textarea>
+              </div>
+
+              <div class="payment-section">
+                <h2>Payment Method</h2>
+
+                <label class="payment-option">
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="Cash on Delivery"
+                    checked
+                  />
+                  <span>
+                    <strong>Cash on Delivery</strong>
+                    <small>Pay when your order arrives.</small>
+                  </span>
+                </label>
+              </div>
+
+              <button type="submit" class="place-order-btn">
+                Place Order →
+              </button>
+
+              <p class="checkout-security">
+                Your order details are submitted to Foodie's order system.
+              </p>
+            </form>
+          </section>
+
+          <!-- ORDER SUMMARY -->
+          <aside class="checkout-summary">
+            <h2>Your Order</h2>
+
+            <div id="checkoutItems"></div>
+
+            <div class="checkout-summary-divider"></div>
+
+            <div class="checkout-total-row">
+              <span>Subtotal</span>
+              <strong id="checkoutSubtotal">₹0.00</strong>
+            </div>
+
+            <div class="checkout-total-row">
+              <span>Delivery Fee</span>
+              <strong id="checkoutDelivery">₹0.00</strong>
+            </div>
+
+            <div class="checkout-summary-divider"></div>
+
+            <div class="checkout-total-row final-total">
+              <span>Total Amount</span>
+              <strong id="checkoutTotal">₹0.00</strong>
+            </div>
+
+            <a href="cart.html" class="edit-cart-link"> ← Edit Cart </a>
+          </aside>
+        </div>
+
+        <!-- ORDER CONFIRMATION -->
+        <section id="orderConfirmation" class="order-confirmation" hidden>
+          <div class="confirmation-icon">✓</div>
+
+          <span>ORDER CONFIRMED</span>
+
+          <h2>Thank You for Ordering!</h2>
+
+          <p>Your order has been placed successfully!</p>
+          <div class="confirmation-details">
+            <p>Order ID</p>
+            <strong id="confirmationOrderId"></strong>
+
+            <p>Order Total</p>
+            <strong id="confirmationTotal"></strong>
+
+            <p>Payment Method</p>
+            <strong>Cash on Delivery</strong>
+          </div>
+
+          <a href="index.html" class="back-home-btn"> Back to Home </a>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-bottom">
+        <p>© 2026 Foodie's. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    <script type="module" src="../js/checkout-supabase.js"></script>
+  </body>
+</html>

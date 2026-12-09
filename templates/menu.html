@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Our Menu | Foodie's</title>
+    <meta
+      name="description"
+      content="Explore delicious Indian food at Foodie's. Discover starters, biryani, main courses and desserts."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/home.css" />
+    <link rel="stylesheet" href="../css/menu.css" />
+  </head>
+
+  <body>
+    <!-- HEADER -->
+    <header class="header">
+      <nav class="navbar container">
+        <a href="index.html" class="logo"> Foodie's<span>.</span> </a>
+
+        <ul class="nav-links" id="navLinks">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="menu.html" class="active">Menu</a></li>
+          <li><a href="index.html#about">About</a></li>
+          <li><a href="reservation.html">Reservations</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-link">
+            Cart <span class="cart-count">0</span>
+          </a>
+
+          <a href="login.html" class="login-btn">Login</a>
+        </div>
+
+        <button
+          class="menu-toggle"
+          id="menuToggle"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+        >
+          ☰
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- MENU HERO -->
+      <section class="menu-hero">
+        <div class="container">
+          <span>FRESHLY PREPARED WITH LOVE</span>
+          <h1>Explore Our Menu</h1>
+          <p>Discover authentic Indian flavours made for every occasion.</p>
+        </div>
+      </section>
+
+      <!-- MENU CONTENT -->
+      <section class="customer-menu-section">
+        <div class="container">
+          <div class="menu-toolbar">
+            <div class="menu-search-box">
+              <input
+                type="search"
+                id="customerMenuSearch"
+                placeholder="Search for your favourite food..."
+                aria-label="Search food menu"
+              />
+            </div>
+
+            <select id="customerCategoryFilter" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+              <option value="Starters">Starters</option>
+              <option value="Main Course">Main Course</option>
+              <option value="Biryani">Biryani</option>
+              <option value="Desserts">Desserts</option>
+              <option value="Beverages">Beverages</option>
+            </select>
+          </div>
+
+          <div class="menu-results-heading">
+            <div>
+              <h2>Our Delicious Dishes</h2>
+              <p id="menuResultCount">Loading menu...</p>
+            </div>
+          </div>
+
+          <div id="customerMenuGrid" class="customer-menu-grid"></div>
+
+          <div id="customerMenuEmpty" class="customer-menu-empty" hidden>
+            <h3>No dishes found</h3>
+            <p>Try another search or category.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="container footer-bottom">
+        <p>© 2026 Foodie's. All rights reserved.</p>
+      </div>
+    </footer>
+    <script src="../js/main.js"></script>
+    <script type="module" src="../js/menu.js"></script>
+  </body>
+</html>

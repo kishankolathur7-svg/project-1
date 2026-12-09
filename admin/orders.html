@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Foodie's | Manage Orders</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/admin.css" />
+
+    <style>
+      .orders-page {
+        padding: 30px;
+      }
+
+      .orders-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .orders-heading h1 {
+        font-family: "Playfair Display", serif;
+        font-size: 38px;
+        color: #28231f;
+        margin: 8px 0;
+      }
+
+      .orders-eyebrow {
+        color: #d95d32;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+
+      .orders-heading p {
+        color: #817970;
+      }
+
+      .refresh-orders {
+        padding: 13px 20px;
+        border: 1px solid #e5dfd7;
+        background: white;
+        border-radius: 9px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .order-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 28px;
+      }
+
+      .order-stat {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+      }
+
+      .order-stat p {
+        color: #817970;
+        margin-bottom: 12px;
+      }
+
+      .order-stat h2 {
+        font-size: 32px;
+        color: #28231f;
+      }
+
+      .orders-panel {
+        background: white;
+        padding: 26px;
+        border-radius: 16px;
+      }
+
+      .orders-toolbar {
+        display: flex;
+        gap: 12px;
+        margin: 22px 0;
+        flex-wrap: wrap;
+      }
+
+      .orders-toolbar input,
+      .orders-toolbar select {
+        padding: 13px 15px;
+        border: 1px solid #e5dfd7;
+        border-radius: 9px;
+        font-family: inherit;
+        font-size: 14px;
+      }
+
+      .orders-toolbar input {
+        flex: 1;
+        min-width: 220px;
+      }
+
+      .orders-table-wrapper {
+        overflow-x: auto;
+      }
+
+      .orders-table {
+        width: 100%;
+        min-width: 850px;
+        border-collapse: collapse;
+      }
+
+      .orders-table th {
+        background: #f8f5ef;
+        color: #817970;
+        text-align: left;
+        padding: 15px;
+        font-size: 12px;
+        letter-spacing: 1px;
+        white-space: nowrap;
+      }
+
+      .orders-table td {
+        padding: 16px 15px;
+        border-bottom: 1px solid #eee9e2;
+        font-size: 14px;
+      }
+
+      .order-number {
+        font-weight: 800;
+        color: #d95d32;
+      }
+
+      .order-status {
+        display: inline-block;
+        padding: 7px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        background: #fff1e9;
+        color: #b94724;
+        white-space: nowrap;
+      }
+
+      .order-status.completed,
+      .order-status.delivered {
+        background: #e4f5e9;
+        color: #218346;
+      }
+
+      .order-status.cancelled {
+        background: #fde9e6;
+        color: #c0392b;
+      }
+
+      .order-status.preparing,
+      .order-status.ready,
+      .order-status.out-for-delivery {
+        background: #e9efff;
+        color: #3455a4;
+      }
+
+      .view-order-btn {
+        background: #fff1e9;
+        color: #d95d32;
+        border: none;
+        padding: 9px 13px;
+        border-radius: 7px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .orders-message {
+        margin-top: 18px;
+        color: #817970;
+        font-size: 14px;
+      }
+
+      /* ORDER DETAILS MODAL */
+
+      .order-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgba(0, 0, 0, 0.55);
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .order-modal.active {
+        display: flex;
+      }
+
+      .order-modal-card {
+        background: white;
+        width: 100%;
+        max-width: 680px;
+        max-height: 90vh;
+        overflow-y: auto;
+        border-radius: 16px;
+        padding: 28px;
+      }
+
+      .order-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+
+      .order-modal-close {
+        background: none;
+        border: none;
+        font-size: 28px;
+        cursor: pointer;
+      }
+
+      .order-detail-section {
+        border-top: 1px solid #eee9e2;
+        padding: 18px 0;
+      }
+
+      .order-detail-section h3 {
+        margin-bottom: 12px;
+        font-size: 17px;
+      }
+
+      .order-detail-section p {
+        margin: 7px 0;
+        color: #625a53;
+        line-height: 1.6;
+      }
+
+      .order-item-row,
+      .order-total-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid #eee9e2;
+      }
+
+      .order-total-row strong {
+        color: #28231f;
+      }
+
+      .order-update-controls {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 15px;
+      }
+
+      .order-update-controls select {
+        flex: 1;
+        min-width: 180px;
+        padding: 12px;
+        border: 1px solid #e5dfd7;
+        border-radius: 8px;
+      }
+
+      .order-update-btn {
+        padding: 12px 18px;
+        background: #d95d32;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .order-update-btn:disabled {
+        opacity: 0.6;
+      }
+
+      .order-payment-select {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #e5dfd7;
+        border-radius: 8px;
+        margin-top: 10px;
+      }
+
+      @media (max-width: 1000px) {
+        .order-stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (max-width: 600px) {
+        .orders-page {
+          padding: 18px;
+        }
+        .orders-heading h1 {
+          font-size: 30px;
+        }
+        .orders-panel {
+          padding: 17px;
+        }
+        .order-stats {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .order-stat {
+          padding: 17px;
+        }
+        .order-stat h2 {
+          font-size: 25px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="admin-container">
+      <!-- SIDEBAR -->
+
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <h2>Foodie's<span>.</span></h2>
+          <p>ADMIN PANEL</p>
+        </div>
+
+        <div class="sidebar-menu">
+          <p class="sidebar-label">MAIN MENU</p>
+
+          <a href="dashboard.html" class="sidebar-link">▦ &nbsp; Dashboard</a>
+
+          <a href="orders.html" class="sidebar-link active"
+            >▤ &nbsp; Manage Orders</a
+          >
+
+          <a href="menu.html" class="sidebar-link">♨ &nbsp; Manage Menu</a>
+
+          <a href="customers.html" class="sidebar-link">♙ &nbsp; Customers</a>
+
+          <a href="reservations.html" class="sidebar-link"
+            >▣ &nbsp; Reservations</a
+          >
+        </div>
+
+        <div class="sidebar-bottom">
+          <a href="../templates/index.html">← Back to Website</a>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+
+      <main class="main-content">
+        <section class="orders-page">
+          <div class="orders-heading">
+            <div>
+              <span class="orders-eyebrow">RESTAURANT MANAGEMENT</span>
+              <h1>Manage Orders</h1>
+              <p>Monitor incoming orders and manage their progress.</p>
+            </div>
+
+            <button class="refresh-orders" id="refreshOrdersButton">
+              ↻ Refresh Orders
+            </button>
+          </div>
+
+          <!-- STATISTICS -->
+
+          <div class="order-stats">
+            <div class="order-stat">
+              <p>Total Orders</p>
+              <h2 id="totalOrders">0</h2>
+            </div>
+
+            <div class="order-stat">
+              <p>New Orders</p>
+              <h2 id="newOrders">0</h2>
+            </div>
+
+            <div class="order-stat">
+              <p>Preparing</p>
+              <h2 id="preparingOrders">0</h2>
+            </div>
+
+            <div class="order-stat">
+              <p>Completed</p>
+              <h2 id="completedOrders">0</h2>
+            </div>
+          </div>
+
+          <!-- ORDERS TABLE -->
+
+          <div class="orders-panel">
+            <h2>Restaurant Orders</h2>
+            <p>View customer orders and update their status.</p>
+
+            <div class="orders-toolbar">
+              <input
+                type="search"
+                id="orderSearch"
+                placeholder="Search order number, customer or phone..."
+              />
+
+              <select id="orderStatusFilter">
+                <option value="all">All Orders</option>
+                <option value="Placed">Placed</option>
+                <option value="Preparing">Preparing</option>
+                <option value="Ready">Ready</option>
+                <option value="Out for Delivery">Out for Delivery</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+
+              <select id="orderPaymentFilter">
+                <option value="all">All Payments</option>
+                <option value="Pending">Payment Pending</option>
+                <option value="Paid">Paid</option>
+              </select>
+            </div>
+
+            <div class="orders-table-wrapper">
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>ORDER ID</th>
+                    <th>CUSTOMER</th>
+                    <th>PHONE</th>
+                    <th>DATE</th>
+                    <th>AMOUNT</th>
+                    <th>PAYMENT</th>
+                    <th>STATUS</th>
+                    <th>ACTION</th>
+                  </tr>
+                </thead>
+
+                <tbody id="ordersTableBody">
+                  <tr>
+                    <td colspan="8">Loading orders...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="orders-message" id="ordersMessage">
+              Connecting to order database...
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ORDER DETAILS MODAL -->
+
+    <div class="order-modal" id="orderModal">
+      <div class="order-modal-card">
+        <div class="order-modal-header">
+          <h2>Order Details</h2>
+
+          <button class="order-modal-close" id="closeOrderModal">
+            &times;
+          </button>
+        </div>
+
+        <div id="orderDetailsContent"></div>
+      </div>
+    </div>
+
+    <script type="module" src="../js/orders-management.js"></script>
+  </body>
+</html>

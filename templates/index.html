@@ -1,0 +1,347 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Foodie's | Authentic Indian Cuisine</title>
+
+    <meta name="description"
+        content="Experience authentic Indian cuisine. Explore our menu, order delicious food and reserve your table.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="../css/style.css">
+
+    <!-- Homepage CSS -->
+    <link rel="stylesheet" href="../css/home.css">
+</head>
+
+<body>
+
+    <!-- NAVIGATION BAR -->
+    <header class="header">
+        <nav class="navbar container">
+
+            <a href="index.html" class="logo">
+                Foodie's<span>.</span>
+            </a>
+
+            <button class="menu-toggle" id="menuToggle"
+                aria-label="Open navigation menu"
+                aria-expanded="false">
+                ☰
+            </button>
+
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html" class="active">Home</a></li>
+                <li><a href="menu.html">Menu</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="reservation.html">Reservations</a></li>
+            </ul>
+
+            <div class="nav-actions">
+                <a href="cart.html" class="cart-link">
+                    Cart <span class="cart-count">0</span>
+                </a>
+
+                <a href="login.html" class="login-btn">
+                    Login
+                </a>
+            </div>
+
+        </nav>
+    </header>
+
+
+    <!-- HERO SECTION -->
+    <main>
+
+        <section class="hero">
+
+            <div class="hero-content container">
+
+                <div class="hero-text">
+
+                    <span class="hero-tag">
+                        ✦ AUTHENTIC INDIAN CUISINE
+                    </span>
+
+                    <h1>
+                        Taste the
+                        <span>Tradition.</span>
+                        Love Every Bite.
+                    </h1>
+
+                    <p>
+                        Discover the rich flavours of India.
+                        Fresh ingredients, traditional recipes
+                        and unforgettable dining experiences.
+                    </p>
+
+                    <div class="hero-buttons">
+
+                        <a href="menu.html" class="primary-btn">
+                            Explore Menu →
+                        </a>
+
+                        <a href="reservation.html" class="secondary-btn">
+                            Book a Table
+                        </a>
+
+                    </div>
+
+                    <div class="hero-info">
+                        <div>
+                            <strong>100%</strong>
+                            <span>Fresh Ingredients</span>
+                        </div>
+
+                        <div>
+                            <strong>Authentic</strong>
+                            <span>Indian Flavours</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="hero-image">
+                    <img
+                        src="https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=1000&auto=format&fit=crop&q=85"
+                        alt="Delicious Indian curry and traditional food">
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOD CATEGORIES -->
+        <section class="categories section-padding">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span>EXPLORE OUR MENU</span>
+                    <h2>What Would You Like Today?</h2>
+                    <p>Explore delicious dishes prepared with love.</p>
+                </div>
+
+                <div class="category-grid">
+
+                    <a href="menu.html?category=starters" class="category-card">
+                        <div class="category-icon">🥗</div>
+                        <h3>Starters</h3>
+                        <p>Start something delicious</p>
+                    </a>
+
+                    <a href="menu.html?category=main-course" class="category-card">
+                        <div class="category-icon">🍛</div>
+                        <h3>Main Course</h3>
+                        <p>Authentic Indian meals</p>
+                    </a>
+
+                    <a href="menu.html?category=biryani" class="category-card">
+                        <div class="category-icon">🍚</div>
+                        <h3>Biryani</h3>
+                        <p>Flavour in every grain</p>
+                    </a>
+
+                    <a href="menu.html?category=desserts" class="category-card">
+                        <div class="category-icon">🍨</div>
+                        <h3>Desserts</h3>
+                        <p>Sweeten your moments</p>
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- POPULAR DISHES -->
+        <section class="popular section-padding">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span>OUR SPECIALITIES</span>
+                    <h2>Customer Favourites</h2>
+                    <p>Discover some of our popular Indian dishes.</p>
+                </div>
+
+<div class="food-grid" id="featuredFoodGrid">
+    <p>Loading delicious dishes...</p>
+</div>
+
+
+                    </article>
+
+
+                    <article class="food-card">
+
+                        <img
+                            src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=700&auto=format&fit=crop&q=85"
+                            alt="Indian paneer curry">
+
+                        <div class="food-info">
+                            <span class="food-label">CHEF'S SPECIAL</span>
+                            <h3>Paneer Butter Masala</h3>
+                            <p>Soft paneer in a rich creamy tomato gravy.</p>
+
+                            <div class="food-bottom">
+                                <strong>₹219</strong>
+                                <button class="add-btn" type="button"
+                                    data-name="Paneer Butter Masala"
+                                    data-price="219">
+                                    + Add
+                                </button>
+                            </div>
+                        </div>
+
+                    </article>
+
+
+                    <article class="food-card">
+
+                        <img
+                            src="https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=700&auto=format&fit=crop&q=85"
+                            alt="Indian tandoori chicken">
+
+                        <div class="food-info">
+                            <span class="food-label">POPULAR</span>
+                            <h3>Tandoori Chicken</h3>
+                            <p>Traditional Indian-style grilled chicken.</p>
+
+                            <div class="food-bottom">
+                                <strong>₹279</strong>
+                                <button class="add-btn" type="button"
+                                    data-name="Tandoori Chicken"
+                                    data-price="279">
+                                    + Add
+                                </button>
+                            </div>
+                        </div>
+
+                    </article>
+
+                </div>
+
+                <div class="view-menu">
+                    <a href="menu.html" class="primary-btn">
+                        View Full Menu →
+                    </a>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ABOUT SECTION -->
+        <section class="about section-padding" id="about">
+
+            <div class="container about-content">
+
+                <div class="about-image">
+                    <img
+                        src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1000&auto=format&fit=crop&q=85"
+                        alt="Warm and welcoming restaurant interior">
+                </div>
+
+                <div class="about-text">
+
+                    <span>OUR STORY</span>
+
+                    <h2>Good Food Brings People Together.</h2>
+
+                    <p>
+                        We believe every meal should be a memorable
+                        experience. Our kitchen celebrates the richness
+                        of Indian cuisine with carefully selected
+                        ingredients and traditional flavours.
+                    </p>
+
+                    <a href="menu.html" class="primary-btn">
+                        Discover Our Menu →
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- RESERVATION BANNER -->
+        <section class="reservation-banner">
+
+            <div class="container">
+                <h2>Make Every Meal Special.</h2>
+
+                <p>
+                    Planning a family dinner or a special celebration?
+                    Reserve your table with us.
+                </p>
+
+                <a href="reservation.html" class="reservation-btn">
+                    Reserve Your Table →
+                </a>
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+                <a href="index.html" class="logo footer-logo">
+                    Foodie's<span>.</span>
+                </a>
+
+                <p>
+                    Authentic Indian flavours.
+                    Memorable dining experiences.
+                </p>
+            </div>
+
+            <div>
+                <h3>Quick Links</h3>
+                <a href="index.html">Home</a>
+                <a href="menu.html">Menu</a>
+                <a href="reservation.html">Reservations</a>
+                <a href="login.html">Login</a>
+            </div>
+
+            <div>
+                <h3>Contact</h3>
+                <p>Contact details coming soon.</p>
+                <p>Opening hours coming soon.</p>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            <p>© 2026 Foodie's. All rights reserved.</p>
+        </div>
+
+    </footer>
+
+
+    <!-- MAIN JAVASCRIPT -->
+   <script src="../js/main.js"></script>
+<script type="module" src="../js/homepage-menu.js"></script> 
+
+</body>
+</html>

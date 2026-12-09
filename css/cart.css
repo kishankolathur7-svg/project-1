@@ -1,0 +1,253 @@
+/* =================================
+   FOODIE'S CART PAGE
+================================= */
+
+.cart-page {
+  padding: 70px 0 100px;
+  min-height: 75vh;
+  background: #f8f5ef;
+}
+
+.cart-heading {
+  margin-bottom: 45px;
+}
+
+.cart-heading > span {
+  color: #d95d32;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.cart-heading h1 {
+  font-family: "Playfair Display", serif;
+  font-size: 48px;
+  color: #28231f;
+  margin: 12px 0;
+}
+
+.cart-heading p {
+  color: #777;
+  font-size: 16px;
+}
+
+.cart-layout {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 35px;
+  align-items: start;
+}
+
+.cart-items-section,
+.cart-summary {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px;
+}
+
+.cart-section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.cart-section-title h2,
+.cart-summary h2 {
+  font-family: "Playfair Display", serif;
+  font-size: 24px;
+  color: #28231f;
+}
+
+.cart-section-title span {
+  color: #888;
+  font-size: 14px;
+}
+
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 22px 0;
+  border-bottom: 1px solid #eee8df;
+}
+
+.cart-item-info h3 {
+  color: #28231f;
+  font-size: 17px;
+  margin-bottom: 7px;
+}
+
+.cart-item-info p {
+  color: #d95d32;
+  font-weight: 700;
+}
+
+.cart-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.quantity-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.quantity-btn:hover {
+  background: #d95d32;
+  color: white;
+}
+
+.quantity-number {
+  font-weight: 700;
+  min-width: 18px;
+  text-align: center;
+}
+
+.remove-btn {
+  display: block;
+  margin-top: 8px;
+  border: none;
+  background: transparent;
+  color: #d95d32;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.cart-item-total {
+  font-weight: 800;
+  color: #28231f;
+  white-space: nowrap;
+}
+
+.continue-shopping {
+  margin-top: 25px;
+}
+
+.continue-shopping a {
+  color: #d95d32;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cart-summary h2 {
+  margin-bottom: 25px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0;
+  color: #666;
+}
+
+.summary-row strong {
+  color: #28231f;
+}
+
+.summary-divider {
+  height: 1px;
+  background: #eee8df;
+  margin: 25px 0;
+}
+
+.total-row {
+  color: #28231f;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.total-row strong {
+  color: #d95d32;
+  font-size: 22px;
+}
+
+.delivery-note,
+.secure-note {
+  font-size: 12px;
+  color: #888;
+  margin-top: 15px;
+}
+
+.checkout-btn {
+  width: 100%;
+  padding: 17px;
+  background: #d95d32;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 25px;
+}
+
+.checkout-btn:hover {
+  background: #bd4924;
+}
+
+.checkout-btn:disabled {
+  background: #aaa;
+  cursor: not-allowed;
+}
+
+.secure-note {
+  text-align: center;
+}
+
+.empty-cart {
+  text-align: center;
+  padding: 50px 15px;
+}
+
+.empty-cart h3 {
+  font-family: "Playfair Display", serif;
+  font-size: 25px;
+  margin-bottom: 10px;
+}
+
+.empty-cart p {
+  color: #888;
+  margin-bottom: 20px;
+}
+
+.empty-cart a {
+  display: inline-block;
+  padding: 13px 22px;
+  background: #d95d32;
+  color: white;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+  .cart-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-heading h1 {
+    font-size: 36px;
+  }
+
+  .cart-items-section,
+  .cart-summary {
+    padding: 20px;
+  }
+
+  .cart-item {
+    flex-wrap: wrap;
+  }
+
+  .cart-item-total {
+    margin-left: auto;
+  }
+}

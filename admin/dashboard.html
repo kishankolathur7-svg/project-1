@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Foodie's | Admin Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/admin.css" />
+  </head>
+
+  <body>
+    <div class="admin-layout">
+      <!-- SIDEBAR -->
+      <aside class="admin-sidebar">
+        <a href="../templates/index.html" class="admin-logo">
+          Foodie's<span>.</span>
+          <small>ADMIN PANEL</small>
+        </a>
+
+        <div class="sidebar-label">MAIN MENU</div>
+
+        <nav class="admin-nav">
+          <a href="dashboard.html" class="active"> <span>▦</span> Dashboard </a>
+
+          <a href="#orders"> <span>▤</span> Manage Orders </a>
+
+          <a href="manage-menu.html"> <span>♨</span> Manage Menu </a>
+
+          <a href="manage-users.html"> <span>♙</span> Customers </a>
+
+          <a href="reservations.html"> <span>▣</span> Reservations </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <a href="../templates/index.html"> ← Back to Website </a>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="admin-main">
+        <header class="admin-header">
+          <div>
+            <span class="admin-welcome">WELCOME BACK</span>
+            <h1>Restaurant Dashboard</h1>
+            <p>Here's what's happening with your restaurant.</p>
+          </div>
+
+          <div class="admin-profile">
+            <div class="admin-avatar">A</div>
+            <div>
+              <strong>Administrator</strong>
+              <small>Restaurant Manager</small>
+            </div>
+          </div>
+        </header>
+
+        <!-- STATISTICS -->
+        <section class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-icon orange">▤</div>
+            <span>Total Orders</span>
+            <h2 id="totalOrders">0</h2>
+            <small>All saved orders</small>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon green">₹</div>
+            <span>Total Revenue</span>
+            <h2 id="totalRevenue">₹0</h2>
+            <small>Value of saved orders</small>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon blue">◷</div>
+            <span>Pending Orders</span>
+            <h2 id="pendingOrders">0</h2>
+            <small>Awaiting preparation</small>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon purple">✓</div>
+            <span>Completed Orders</span>
+            <h2 id="completedOrders">0</h2>
+            <small>Successfully delivered</small>
+          </article>
+        </section>
+
+        <!-- ORDER MANAGEMENT -->
+        <section class="orders-panel" id="orders">
+          <div class="panel-heading">
+            <div>
+              <h2>Recent Orders</h2>
+              <p>View and manage customer orders.</p>
+            </div>
+
+            <button id="refreshOrders" class="refresh-btn">↻ Refresh</button>
+          </div>
+
+          <div class="order-filters">
+            <input
+              type="search"
+              id="orderSearch"
+              placeholder="Search order ID or customer..."
+            />
+
+            <select id="statusFilter">
+              <option value="all">All Orders</option>
+              <option value="Placed">Placed</option>
+              <option value="Preparing">Preparing</option>
+              <option value="Ready">Ready</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="orders-table">
+              <thead>
+                <tr>
+                  <th>ORDER ID</th>
+                  <th>CUSTOMER</th>
+                  <th>ITEMS</th>
+                  <th>AMOUNT</th>
+                  <th>STATUS</th>
+                  <th>ACTION</th>
+                </tr>
+              </thead>
+
+              <tbody id="ordersTableBody">
+                <tr>
+                  <td colspan="6" class="empty-orders">No orders found.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="admin-footnote" id="adminMessage">
+            Connecting to your restaurant database...
+          </p>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="../js/admin.js"></script>
+  </body>
+</html>
