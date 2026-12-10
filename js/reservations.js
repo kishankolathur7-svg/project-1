@@ -1,25 +1,34 @@
 import { supabase } from "./supabase.js";
 
 // ==========================================
-// FOODIE'S - RESERVATION MANAGEMENT
+// FOODIE'S - ADMIN RESERVATION MANAGEMENT
 // ==========================================
 
-const tableBody = document.getElementById("reservationsTableBody");
-const searchInput = document.getElementById("reservationSearch");
-const statusFilter = document.getElementById("reservationStatusFilter");
-const refreshButton = document.getElementById("refreshReservations");
-const message = document.getElementById("reservationMessage");
+const $ = (id) => document.getElementById(id);
+
+const tableBody = $("reservationsTableBody");
+const searchInput = $("reservationSearch");
+const statusFilter = $("reservationStatusFilter");
+const dateFilter = $("reservationDateFilter");
+const refreshButton = $("refreshReservations");
+const message = $("reservationMessage");
 
 const STATUSES = ["Pending", "Confirmed", "Cancelled", "Completed"];
 
 let reservations = [];
+let isAdmin = false;
 
-// 1. VERIFY ADMIN
+// ==========================================
+// 1. VERIFY ADMINISTRATOR
+// ==========================================
 
 async function verifyAdmin() {
-  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  if (authError || !authData.user) {
+  if (authError || !user) {
     window.location.replace("../templates/login.html");
     return false;
   }
@@ -27,7 +36,7 @@ async function verifyAdmin() {
   const { data: profile, error } = await supabase
     .from("profiles")
     .select("role")
-    .eq("id", authData.user.id)
+    .eq("id", user.id)
     .single();
 
   if (error || profile?.role !== "admin") {
@@ -39,7 +48,9 @@ async function verifyAdmin() {
   return true;
 }
 
+// ==========================================
 // 2. LOAD RESERVATIONS
+// ==========================================
 
 async function loadReservations() {
   message.textContent = "Loading reservations...";
@@ -50,17 +61,18 @@ async function loadReservations() {
       .from("reservations")
       .select(
         `
-                id,
-                customer_name,
-                phone,
-                email,
-                reservation_date,
-                reservation_time,
-                guests,
-                special_request,
-                status,
-                created_at
-            `,
+        id,
+        customer_id,
+        customer_name,
+        phone,
+        email,
+        reservation_date,
+        reservation_time,
+        guests,
+        special_request,
+        status,
+        created_at
+      `,
       )
       .order("created_at", { ascending: false });
 
@@ -78,24 +90,28 @@ async function loadReservations() {
     message.textContent = "Unable to load reservations: " + error.message;
 
     tableBody.innerHTML = `
-            <tr>
-                <td colspan="8" class="reservation-empty">
-                    Unable to load reservation records.
-                </td>
-            </tr>
-        `;
+      <tr>
+        <td colspan="9" class="reservation-empty">
+          Unable to load reservation records.
+        </td>
+      </tr>
+    `;
   } finally {
     refreshButton.disabled = false;
   }
 }
 
+// ==========================================
 // 3. UPDATE STATISTICS
+// ==========================================
 
 function updateStatistics() {
+  const now = new Date();
+
   const today = [
-    new Date().getFullYear(),
-    String(new Date().getMonth() + 1).padStart(2, "0"),
-    String(new Date().getDate()).padStart(2, "0"),
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
   ].join("-");
 
   const todayCount = reservations.filter(
@@ -106,30 +122,77 @@ function updateStatistics() {
     (item) => item.status === "Pending",
   ).length;
 
-  document.getElementById("totalReservations").textContent =
-    reservations.length;
+  const confirmedCount = reservations.filter(
+    (item) => item.status === "Confirmed",
+  ).length;
 
-  document.getElementById("todayReservations").textContent = todayCount;
-
-  document.getElementById("pendingReservations").textContent = pendingCount;
+  $("totalReservations").textContent = reservations.length;
+  $("todayReservations").textContent = todayCount;
+  $("pendingReservations").textContent = pendingCount;
+  $("confirmedReservations").textContent = confirmedCount;
 }
 
-// 4. DISPLAY RESERVATIONS
+// ==========================================
+// 4. FORMAT DATE AND TIME
+// ==========================================
+
+function formatDate(value) {
+  if (!value) return "Not set";
+
+  const [year, month, day] = value.split("-");
+
+  return new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+  ).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatTime(value) {
+  if (!value) return "Not set";
+
+  const [hours, minutes] = value.slice(0, 5).split(":");
+
+  const date = new Date();
+  date.setHours(Number(hours), Number(minutes), 0, 0);
+
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// ==========================================
+// 5. DISPLAY RESERVATIONS
+// ==========================================
 
 function displayReservations() {
   const search = searchInput.value.trim().toLowerCase();
   const selectedStatus = statusFilter.value;
+  const selectedDate = dateFilter.value;
 
   const filtered = reservations.filter((item) => {
-    const matchesSearch =
-      (item.customer_name || "").toLowerCase().includes(search) ||
-      (item.phone || "").toLowerCase().includes(search) ||
-      (item.email || "").toLowerCase().includes(search);
+    const matchesSearch = [
+      item.customer_name,
+      item.phone,
+      item.email,
+      item.id,
+    ].some((value) =>
+      String(value || "")
+        .toLowerCase()
+        .includes(search),
+    );
 
     const matchesStatus =
       selectedStatus === "all" || item.status === selectedStatus;
 
-    return matchesSearch && matchesStatus;
+    const matchesDate = !selectedDate || item.reservation_date === selectedDate;
+
+    return matchesSearch && matchesStatus && matchesDate;
   });
 
   tableBody.replaceChildren();
@@ -138,7 +201,7 @@ function displayReservations() {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
 
-    cell.colSpan = 8;
+    cell.colSpan = 9;
     cell.className = "reservation-empty";
     cell.textContent = "No reservations found.";
 
@@ -150,38 +213,76 @@ function displayReservations() {
   filtered.forEach((item) => {
     const row = document.createElement("tr");
 
-    const name = document.createElement("td");
-    const strong = document.createElement("strong");
-    strong.textContent = item.customer_name || "Unknown";
-    name.appendChild(strong);
+    // Reservation ID
+    const idCell = document.createElement("td");
+    const shortId = document.createElement("strong");
+    shortId.textContent = item.id.slice(0, 8).toUpperCase();
 
-    const phone = document.createElement("td");
-    phone.textContent = item.phone || "Not provided";
+    const fullId = document.createElement("small");
+    fullId.className = "reservation-id";
+    fullId.textContent = item.id;
 
-    const date = document.createElement("td");
-    date.textContent = item.reservation_date || "Not set";
+    idCell.append(shortId, fullId);
 
-    const time = document.createElement("td");
-    time.textContent = item.reservation_time || "Not set";
+    // Customer
+    const customerCell = document.createElement("td");
+    const customerName = document.createElement("strong");
+    customerName.textContent = item.customer_name || "Unknown";
+    customerCell.appendChild(customerName);
 
-    const guests = document.createElement("td");
-    guests.textContent = String(item.guests || 0);
+    // Contact
+    const contactCell = document.createElement("td");
 
-    const request = document.createElement("td");
-    request.textContent = item.special_request || "None";
+    const phone = document.createElement("div");
+    phone.textContent = item.phone || "No phone";
 
-    const status = document.createElement("td");
-    status.textContent = item.status || "Pending";
+    const email = document.createElement("small");
+    email.textContent = item.email || "No email";
 
-    const action = document.createElement("td");
+    contactCell.append(phone, email);
 
-    // PENDING RESERVATIONS: ACCEPT / REJECT BUTTONS
+    // Date
+    const dateCell = document.createElement("td");
+    dateCell.textContent = formatDate(item.reservation_date);
 
-    if (item.status === "Pending") {
+    // Time
+    const timeCell = document.createElement("td");
+    timeCell.textContent = formatTime(item.reservation_time);
+
+    // Guests
+    const guestsCell = document.createElement("td");
+    guestsCell.textContent = `${Number(item.guests) || 0} guests`;
+
+    // Special request
+    const requestCell = document.createElement("td");
+    requestCell.textContent = item.special_request || "None";
+
+    // Status badge
+    const statusCell = document.createElement("td");
+    const badge = document.createElement("span");
+
+    const currentStatus = STATUSES.includes(item.status)
+      ? item.status
+      : "Pending";
+
+    badge.className =
+      "reservation-status status-" + currentStatus.toLowerCase();
+
+    badge.textContent = currentStatus;
+
+    statusCell.appendChild(badge);
+
+    // Actions
+    const actionCell = document.createElement("td");
+    const actions = document.createElement("div");
+
+    actions.className = "reservation-actions";
+
+    if (currentStatus === "Pending") {
       const acceptButton = document.createElement("button");
 
       acceptButton.type = "button";
-      acceptButton.textContent = "Accept";
+      acceptButton.textContent = "Confirm";
       acceptButton.className = "reservation-accept-btn";
 
       acceptButton.addEventListener("click", () => {
@@ -198,44 +299,69 @@ function displayReservations() {
         updateReservationStatus(item.id, "Cancelled", rejectButton);
       });
 
-      action.append(acceptButton, rejectButton);
+      actions.append(acceptButton, rejectButton);
+    } else if (currentStatus === "Confirmed") {
+      const completeButton = document.createElement("button");
+
+      completeButton.type = "button";
+      completeButton.textContent = "Complete";
+      completeButton.className = "reservation-accept-btn";
+
+      completeButton.addEventListener("click", () => {
+        updateReservationStatus(item.id, "Completed", completeButton);
+      });
+
+      const cancelButton = document.createElement("button");
+
+      cancelButton.type = "button";
+      cancelButton.textContent = "Cancel";
+      cancelButton.className = "reservation-reject-btn";
+
+      cancelButton.addEventListener("click", () => {
+        updateReservationStatus(item.id, "Cancelled", cancelButton);
+      });
+
+      actions.append(completeButton, cancelButton);
     } else {
-      // OTHER RESERVATIONS: STATUS MANAGEMENT
-
-      const select = document.createElement("select");
-
-      select.className = "reservation-status-select";
-
-      STATUSES.forEach((statusOption) => {
-        const option = document.createElement("option");
-
-        option.value = statusOption;
-        option.textContent = statusOption;
-        option.selected = statusOption === item.status;
-
-        select.appendChild(option);
-      });
-
-      select.addEventListener("change", () => {
-        updateReservationStatus(item.id, select.value, select);
-      });
-
-      action.appendChild(select);
+      actions.textContent = "No actions available";
     }
 
-    row.append(name, phone, date, time, guests, request, status, action);
+    row.append(
+      idCell,
+      customerCell,
+      contactCell,
+      dateCell,
+      timeCell,
+      guestsCell,
+      requestCell,
+      statusCell,
+      actionCell,
+    );
 
+    actionCell.appendChild(actions);
     tableBody.appendChild(row);
   });
 }
 
-// 5. UPDATE RESERVATION STATUS
+// ==========================================
+// 6. UPDATE RESERVATION STATUS
+// ==========================================
 
-async function updateReservationStatus(id, newStatus, control) {
-  const previousText = control.textContent;
+async function updateReservationStatus(id, newStatus, button) {
+  if (!isAdmin || !STATUSES.includes(newStatus)) return;
 
-  control.disabled = true;
-  control.textContent = "Updating...";
+  const reservation = reservations.find((item) => item.id === id);
+
+  if (!reservation) return;
+
+  const confirmed = window.confirm(
+    `Change reservation status from ${reservation.status} to ${newStatus}?`,
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Updating...";
 
   try {
     const { data, error } = await supabase
@@ -247,11 +373,7 @@ async function updateReservationStatus(id, newStatus, control) {
 
     if (error) throw error;
 
-    const reservation = reservations.find((item) => item.id === id);
-
-    if (reservation) {
-      reservation.status = data.status;
-    }
+    reservation.status = data.status;
 
     updateStatistics();
     displayReservations();
@@ -262,30 +384,31 @@ async function updateReservationStatus(id, newStatus, control) {
 
     message.textContent = "Unable to update reservation: " + error.message;
 
-    control.disabled = false;
-    control.textContent = previousText;
-
     await loadReservations();
   }
 }
 
-// 6. SEARCH AND FILTER
+// ==========================================
+// 7. SEARCH AND FILTER
+// ==========================================
 
 searchInput.addEventListener("input", displayReservations);
-
 statusFilter.addEventListener("change", displayReservations);
+dateFilter.addEventListener("change", displayReservations);
 
 refreshButton.addEventListener("click", loadReservations);
 
-// 7. INITIALIZE
+// ==========================================
+// 8. INITIALIZE
+// ==========================================
 
 async function initialize() {
   try {
-    const allowed = await verifyAdmin();
+    isAdmin = await verifyAdmin();
 
-    if (allowed) {
-      await loadReservations();
-    }
+    if (!isAdmin) return;
+
+    await loadReservations();
   } catch (error) {
     console.error("Initialization error:", error);
 
