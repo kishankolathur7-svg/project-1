@@ -8,7 +8,6 @@ const bookingButton = reservationForm?.querySelector('button[type="submit"]');
 if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
   console.error("Reservation form elements not found.");
 } else {
-  // Set today's date as the minimum booking date.
   const today = new Date();
 
   const localToday = [
@@ -19,16 +18,18 @@ if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
 
   dateInput.min = localToday;
 
-  // Prefill customer information if the customer is logged in.
   async function loadCustomerDetails() {
     try {
       const {
         data: { user },
         error,
       } = await supabase.auth.getUser();
-
+      console.log("Reservation login user ID:", user?.id);
+      console.log(
+        "Expected customer user ID:",
+        "ef649cd9-912d-4a14-911d-98f66004b57d",
+      );
       if (error) throw error;
-
       if (!user) return;
 
       const fullName = user.user_metadata?.full_name || "";
@@ -39,17 +40,9 @@ if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
       const phoneInput = document.getElementById("phone");
       const emailInput = document.getElementById("email");
 
-      if (nameInput && !nameInput.value) {
-        nameInput.value = fullName;
-      }
-
-      if (phoneInput && !phoneInput.value) {
-        phoneInput.value = phone;
-      }
-
-      if (emailInput && !emailInput.value) {
-        emailInput.value = email;
-      }
+      if (nameInput && !nameInput.value) nameInput.value = fullName;
+      if (phoneInput && !phoneInput.value) phoneInput.value = phone;
+      if (emailInput && !emailInput.value) emailInput.value = email;
     } catch (error) {
       console.error("Unable to load customer details:", error);
     }
@@ -57,7 +50,6 @@ if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
 
   loadCustomerDetails();
 
-  // Handle reservation submission.
   reservationForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -65,32 +57,68 @@ if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
     bookingMessage.style.color = "#D95D32";
     bookingButton.disabled = true;
 
-    const formData = new FormData(reservationForm);
-
-    const reservation = {
-      customer_name: formData.get("customerName").trim(),
-      phone: formData.get("phone").trim(),
-      email: formData.get("email").trim(),
-      reservation_date: formData.get("reservationDate"),
-      reservation_time: formData.get("reservationTime"),
-      guests: Number(formData.get("guests")),
-      special_request: formData.get("specialRequest").trim(),
-      status: "Pending",
-    };
-
-    if (reservation.reservation_date < localToday) {
-      bookingMessage.textContent = "Please select a valid date.";
-      bookingMessage.style.color = "red";
-      bookingButton.disabled = false;
-      return;
-    }
-
     try {
-      const { error } = await supabase
+      const formData = new FormData(reservationForm);
+
+      const reservation = {
+        customer_name: String(formData.get("customerName") || "").trim(),
+        phone: String(formData.get("phone") || "").trim(),
+        email: String(formData.get("email") || "").trim(),
+        reservation_date: formData.get("reservationDate"),
+        reservation_time: formData.get("reservationTime"),
+        guests: Number(formData.get("guests")),
+        special_request: String(formData.get("specialRequest") || "").trim(),
+        status: "Pending",
+        customer_id: null,
+      };
+
+      if (
+        !reservation.reservation_date ||
+        reservation.reservation_date < localToday
+      ) {
+        throw new Error("Please select a valid reservation date.");
+      }
+
+      if (!reservation.reservation_time) {
+        throw new Error("Please select a reservation time.");
+      }
+
+      if (!reservation.customer_name || !reservation.phone) {
+        throw new Error("Please enter your name and phone number.");
+      }
+
+      // Identify the currently logged-in customer.
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError) throw authError;
+
+      // Find the customer's database record.
+      if (user) {
+        const { data: customer, error: customerError } = await supabase
+          .from("customers")
+          .select("id")
+          .eq("user_id", user.id)
+          .single();
+
+        if (customerError) {
+          throw new Error(
+            "Customer profile not found. Please contact support.",
+          );
+        }
+
+        reservation.customer_id = customer.id;
+        reservation.email = user.email || reservation.email;
+      }
+
+      // Insert reservation with the matching customer ID.
+      const { error: insertError } = await supabase
         .from("reservations")
         .insert([reservation]);
 
-      if (error) throw error;
+      if (insertError) throw insertError;
 
       bookingMessage.textContent =
         "Your reservation request was submitted successfully! Await confirmation.";
@@ -98,10 +126,8 @@ if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
       bookingMessage.style.color = "green";
 
       reservationForm.reset();
-
       dateInput.min = localToday;
 
-      // Restore logged-in customer's details after resetting the form.
       await loadCustomerDetails();
     } catch (error) {
       console.error("Reservation submission error:", error);
