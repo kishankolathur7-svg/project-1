@@ -1,10 +1,41 @@
+import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
 
 // ==========================================
-// FOODIE'S - SUPABASE CHECKOUT
+// FOODIE'S - BACKEND ORDER CHECKOUT
 // ==========================================
 
 const checkoutForm = document.getElementById("checkoutForm");
+
+async function prefillCustomerCheckoutDetails() {
+  if (!checkoutForm) return;
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.access_token) return;
+
+    const result = await apiRequest("/api/auth/profile");
+    const user = result?.user;
+    if (!user) return;
+
+    const setIfEmpty = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && !el.value && val) el.value = val;
+    };
+
+    setIfEmpty("customerName", user.full_name || user.name);
+    setIfEmpty("customerPhone", user.phone);
+    setIfEmpty("customerEmail", user.email);
+    setIfEmpty("customerAddress", user.address);
+    setIfEmpty("customerCity", user.city);
+    setIfEmpty("customerPincode", user.pincode);
+  } catch (error) {
+    console.warn("Unable to prefill checkout details:", error);
+  }
+}
+
+prefillCustomerCheckoutDetails();
 
 if (checkoutForm) {
   checkoutForm.addEventListener("submit", async function (event) {
@@ -55,8 +86,6 @@ if (checkoutForm) {
       address: String(formData.get("customerAddress") || "").trim(),
       city: String(formData.get("customerCity") || "").trim(),
       pincode: String(formData.get("customerPincode") || "").trim(),
-
-      // Newly added field
       delivery_instructions: String(
         formData.get("deliveryInstructions") || "",
       ).trim(),
@@ -72,7 +101,7 @@ if (checkoutForm) {
 
     // Prepare order items
     const orderItems = cart.map((item) => ({
-      menu_item_id: item.menuItemId,
+      food_id: item.menuItemId,
       quantity: Number(item.quantity),
     }));
 
@@ -96,19 +125,17 @@ if (checkoutForm) {
     }
 
     try {
-      // Save order through Supabase
-      const { data, error } = await supabase.rpc("place_foodies_order", {
-        p_customer: customer,
-        p_items: orderItems,
-        p_payment_method: "Cash on Delivery",
+      const data = await apiRequest("/api/orders/", {
+        method: "POST",
+        body: JSON.stringify({
+          customer,
+          items: orderItems,
+          payment_method: "Cash on Delivery",
+          delivery_fee: 40,
+        }),
       });
 
-      if (error) {
-        console.error("Supabase order error:", error);
-        throw new Error(error.message);
-      }
-
-      if (!data || data.success !== true) {
+      if (!data || data.success !== true || !data.order) {
         throw new Error("The order could not be confirmed.");
       }
 
@@ -141,17 +168,17 @@ if (checkoutForm) {
       );
 
       if (confirmationOrderId) {
-        confirmationOrderId.textContent = data.order_number;
+        confirmationOrderId.textContent =
+          data.order.order_number || data.order.id;
       }
 
       // Display total amount
       const confirmationTotal = document.getElementById("confirmationTotal");
 
       if (confirmationTotal) {
-        confirmationTotal.textContent = "₹" + Number(data.total).toFixed(2);
+        confirmationTotal.textContent =
+          "₹" + Number(data.order.total ?? data.order.total_amount).toFixed(2);
       }
-
-      console.log("Order saved successfully:", data);
 
       window.scrollTo({
         top: 0,

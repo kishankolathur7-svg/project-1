@@ -43,13 +43,17 @@ def verify_admin(access_token):
         raise PermissionError("Invalid user.")
 
     metadata = user.app_metadata or {}
+    if metadata.get("role") == "admin":
+        return user
 
-    if metadata.get("role") != "admin":
-        raise PermissionError(
-            "Administrator access required."
-        )
+    from backend.models import user as user_model
+    profile = user_model.get_profile_by_id(user.id)
+    if profile and profile.get("role") == "admin":
+        return user
 
-    return user
+    raise PermissionError(
+        "Administrator access required."
+    )
 
 
 # 2. Calculate collected revenue
@@ -118,24 +122,24 @@ def get_dashboard_stats(
 
         "pending_orders": sum(
             1 for order in orders
-            if order.get("status") == "pending"
+            if (order.get("status") or "").lower() in {"pending", "placed", "preparing", "ready"}
         ),
 
         "delivered_orders": sum(
             1 for order in orders
-            if order.get("status") == "delivered"
+            if (order.get("status") or "").lower() in {"delivered", "completed"}
         ),
 
         "total_reservations": len(reservations),
 
         "pending_reservations": sum(
             1 for reservation in reservations
-            if reservation.get("status") == "pending"
+            if (reservation.get("status") or "").lower() == "pending"
         ),
 
         "confirmed_reservations": sum(
             1 for reservation in reservations
-            if reservation.get("status") == "confirmed"
+            if (reservation.get("status") or "").lower() == "confirmed"
         ),
 
         "total_revenue": calculate_revenue(
@@ -160,7 +164,13 @@ def get_all_customers(
         {
             "id": user.get("id"),
             "name": user.get("name"),
-            "email": user.get("email")
+            "full_name": user.get("full_name") or user.get("name"),
+            "email": user.get("email"),
+            "phone": user.get("phone"),
+            "address": user.get("address"),
+            "city": user.get("city"),
+            "pincode": user.get("pincode"),
+            "created_at": user.get("created_at"),
         }
         for user in users
         if user.get("role") == "customer"

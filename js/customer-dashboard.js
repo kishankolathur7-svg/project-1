@@ -1,4 +1,5 @@
 
+import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
 
 // ==========================================
@@ -109,16 +110,8 @@ async function loadCustomer() {
     return null;
   }
 
-  const { data: customer, error } = await supabase
-    .from("customers")
-    .select(
-      "id, user_id, full_name, phone, email, address, city, pincode"
-    )
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw error;
+  const profileResponse = await apiRequest("/api/auth/profile");
+  const customer = profileResponse?.customer || profileResponse?.user;
 
   if (!customer) {
     throw new Error(
@@ -128,6 +121,7 @@ async function loadCustomer() {
 
   currentCustomer = {
     ...customer,
+    user_id: user.id,
     email: user.email || customer.email || "",
   };
 
@@ -217,23 +211,18 @@ async function saveCustomerProfile(event) {
   message.style.color = "#817970";
 
   try {
-    const { data, error } = await supabase
-      .from("customers")
-      .update({
+    const response = await apiRequest("/api/auth/profile", {
+      method: "PUT",
+      body: JSON.stringify({
         full_name: fullName,
         phone,
-        address: address || null,
-        city: city || null,
-        pincode: pincode || null,
-      })
-      .eq("id", currentCustomer.id)
-      .eq("user_id", currentCustomer.user_id)
-      .select(
-        "id, user_id, full_name, phone, email, address, city, pincode"
-      )
-      .single();
+        address: address || "",
+        city: city || "",
+        pincode: pincode || "",
+      }),
+    });
 
-    if (error) throw error;
+    const data = response?.customer || {};
 
     currentCustomer = {
       ...currentCustomer,
@@ -373,43 +362,22 @@ if ($("emailChangeForm")) {
 // ==========================================
 
 async function loadOrders() {
-  const { data: orders, error } = await supabase
-    .from("orders")
-    .select(`
-      id,
-      order_number,
-      customer_name,
-      customer_phone,
-      delivery_address,
-      city,
-      pincode,
-      delivery_instructions,
-      subtotal,
-      delivery_fee,
-      total,
-      payment_method,
-      payment_status,
-      status,
-      created_at
-    `)
-    .eq("customer_id", currentCustomer.id)
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-
-  const allOrders = orders || [];
+  const response = await apiRequest("/api/orders/");
+  const allOrders = response?.orders || [];
 
   const activeStatuses = [
-    "Placed",
-    "Preparing",
-    "Ready",
-    "Out for Delivery",
+    "pending",
+    "placed",
+    "confirmed",
+    "preparing",
+    "ready",
+    "out for delivery",
   ];
 
   $("totalOrders").textContent = allOrders.length;
 
   $("activeOrders").textContent = allOrders.filter((order) =>
-    activeStatuses.includes(order.status)
+    activeStatuses.includes(String(order.status || "").toLowerCase())
   ).length;
 
   renderOrders(allOrders);
@@ -523,51 +491,16 @@ async function loadOrderDetails(orderId) {
   openOrderModal();
 
   try {
-    // Retrieve only this customer's selected order.
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .select(`
-        id,
-        order_number,
-        customer_name,
-        customer_phone,
-        delivery_address,
-        city,
-        pincode,
-        delivery_instructions,
-        subtotal,
-        delivery_fee,
-        total,
-        payment_method,
-        payment_status,
-        status,
-        created_at
-      `)
-      .eq("id", orderId)
-      .eq("customer_id", currentCustomer.id)
-      .single();
-
-    if (orderError) throw orderError;
+    const response = await apiRequest(`/api/orders/${encodeURIComponent(orderId)}`);
+    const order = response?.order;
 
     if (!order) {
       throw new Error("Order not found.");
     }
 
-    // Retrieve items belonging to the selected order.
-    const { data: items, error: itemsError } = await supabase
-      .from("order_items")
-      .select(`
-        id,
-        item_name,
-        quantity,
-        unit_price,
-        line_total
-      `)
-      .eq("order_id", order.id);
+    const items = order.items || order.order_items || [];
 
-    if (itemsError) throw itemsError;
-
-    renderOrderDetails(order, items || []);
+    renderOrderDetails(order, items);
   } catch (error) {
     console.error("Order details error:", error);
 
@@ -800,23 +733,8 @@ if ($("recentOrders")) {
 // ==========================================
 
 async function loadReservations() {
-  const { data: reservations, error } = await supabase
-    .from("reservations")
-    .select(`
-      id,
-      customer_name,
-      reservation_date,
-      reservation_time,
-      guests,
-      special_request,
-      status
-    `)
-    .eq("customer_id", currentCustomer.id)
-    .order("reservation_date", { ascending: false });
-
-  if (error) throw error;
-
-  const allReservations = reservations || [];
+  const response = await apiRequest("/api/reservations/");
+  const allReservations = response?.reservations || [];
 
   $("totalReservations").textContent = allReservations.length;
 
@@ -951,18 +869,12 @@ async function cancelReservation(reservationId, button) {
   button.textContent = "Cancelling...";
 
   try {
-    const { data, error } = await supabase
-      .from("reservations")
-      .update({ status: "Cancelled" })
-      .eq("id", reservationId)
-      .eq("customer_id", currentCustomer.id)
-      .eq("status", "Pending")
-      .select("id")
-      .maybeSingle();
+    const response = await apiRequest(
+      `/api/reservations/${encodeURIComponent(reservationId)}/cancel`,
+      { method: "PATCH" }
+    );
 
-    if (error) throw error;
-
-    if (!data) {
+    if (!response?.reservation) {
       throw new Error(
         "This reservation could not be cancelled. It may already be updated or may no longer be eligible."
       );
