@@ -48,7 +48,11 @@ def validate_food_data(data, partial=False):
     if not isinstance(data, dict) or not data:
         raise ValueError("Invalid food data.")
 
-    unknown_fields = set(data) - ALLOWED_FIELDS
+    normalized_data = dict(data)
+    if "available" in normalized_data and "is_available" not in normalized_data:
+        normalized_data["is_available"] = normalized_data.pop("available")
+
+    unknown_fields = set(normalized_data) - ALLOWED_FIELDS
 
     if unknown_fields:
         raise ValueError("Unsupported food fields.")
@@ -64,7 +68,7 @@ def validate_food_data(data, partial=False):
             "category"
         }
 
-        if not required_fields.issubset(data):
+        if not required_fields.issubset(normalized_data):
             raise ValueError(
                 "Name, price and category are required."
             )
@@ -77,37 +81,43 @@ def validate_food_data(data, partial=False):
         "image_url"
     ]:
 
-        if field in data:
+        if field in normalized_data:
 
-            if not isinstance(data[field], str):
+            raw_value = normalized_data[field]
+
+            if raw_value is None and field in {"description", "image_url"}:
+                validated[field] = None
+                continue
+
+            if not isinstance(raw_value, str):
                 raise ValueError(
                     f"{field} must be a string."
                 )
 
-            value = data[field].strip()
+            value = raw_value.strip()
 
             if field in {"name", "category"} and not value:
                 raise ValueError(
                     f"{field} cannot be empty."
                 )
 
-            validated[field] = value
+            validated[field] = value or (None if field in {"description", "image_url"} else value)
 
     # Validate price
-    if "price" in data:
+    if "price" in normalized_data:
         validated["price"] = validate_price(
-            data["price"]
+            normalized_data["price"]
         )
 
     # Validate availability
-    if "is_available" in data:
+    if "is_available" in normalized_data:
 
-        if type(data["is_available"]) is not bool:
+        if type(normalized_data["is_available"]) is not bool:
             raise ValueError(
                 "Availability must be True or False."
             )
 
-        validated["is_available"] = data["is_available"]
+        validated["is_available"] = normalized_data["is_available"]
 
     elif not partial:
 
@@ -153,7 +163,7 @@ def get_foods_by_category(category, food_model):
 
     return [
         food for food in foods
-        if food["category"].lower() == category
+        if (food.get("category") or "").lower() == category
     ]
 
 

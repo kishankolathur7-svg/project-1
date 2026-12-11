@@ -1,3 +1,4 @@
+import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
 
 const reservationForm = document.getElementById("reservationForm");
@@ -24,17 +25,23 @@ if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
         data: { user },
         error,
       } = await supabase.auth.getUser();
-      console.log("Reservation login user ID:", user?.id);
-      console.log(
-        "Expected customer user ID:",
-        "ef649cd9-912d-4a14-911d-98f66004b57d",
-      );
-      if (error) throw error;
-      if (!user) return;
+      if (error || !user) return;
 
-      const fullName = user.user_metadata?.full_name || "";
-      const phone = user.user_metadata?.phone || "";
-      const email = user.email || "";
+      let fullName =
+        user.user_metadata?.full_name || user.user_metadata?.name || "";
+      let phone = user.user_metadata?.phone || "";
+      let email = user.email || "";
+
+      try {
+        const profileResult = await apiRequest("/api/auth/profile");
+        if (profileResult?.user) {
+          fullName = profileResult.user.full_name || fullName;
+          phone = profileResult.user.phone || phone;
+          email = profileResult.user.email || email;
+        }
+      } catch {
+        // Fallback to auth metadata when backend profile fetch isn't needed
+      }
 
       const nameInput = document.getElementById("customerName");
       const phoneInput = document.getElementById("phone");
@@ -64,12 +71,10 @@ if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
         customer_name: String(formData.get("customerName") || "").trim(),
         phone: String(formData.get("phone") || "").trim(),
         email: String(formData.get("email") || "").trim(),
-        reservation_date: formData.get("reservationDate"),
-        reservation_time: formData.get("reservationTime"),
+        reservation_date: String(formData.get("reservationDate") || "").trim(),
+        reservation_time: String(formData.get("reservationTime") || "").trim(),
         guests: Number(formData.get("guests")),
         special_request: String(formData.get("specialRequest") || "").trim(),
-        status: "Pending",
-        customer_id: null,
       };
 
       if (
@@ -87,38 +92,14 @@ if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
         throw new Error("Please enter your name and phone number.");
       }
 
-      // Identify the currently logged-in customer.
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
+      const result = await apiRequest("/api/reservations/", {
+        method: "POST",
+        body: JSON.stringify(reservation),
+      });
 
-      if (authError) throw authError;
-
-      // Find the customer's database record.
-      if (user) {
-        const { data: customer, error: customerError } = await supabase
-          .from("customers")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-
-        if (customerError) {
-          throw new Error(
-            "Customer profile not found. Please contact support.",
-          );
-        }
-
-        reservation.customer_id = customer.id;
-        reservation.email = user.email || reservation.email;
+      if (!result || result.success !== true) {
+        throw new Error("Unable to submit reservation.");
       }
-
-      // Insert reservation with the matching customer ID.
-      const { error: insertError } = await supabase
-        .from("reservations")
-        .insert([reservation]);
-
-      if (insertError) throw insertError;
 
       bookingMessage.textContent =
         "Your reservation request was submitted successfully! Await confirmation.";

@@ -59,17 +59,31 @@ def handle_error(error):
 
     if isinstance(error, PermissionError):
 
+        status_code = 403
+        if str(error) in {
+            "Authentication token is required.",
+            "Invalid authorization format.",
+            "Authentication required.",
+            "Authentication is required.",
+            "Invalid user."
+        }:
+            status_code = 401
+
         return jsonify({
             "success": False,
             "message": str(error)
-        }), 403
+        }), status_code
 
     if isinstance(error, ValueError):
 
+        status_code = 400
+        if str(error) == "Food item not found.":
+            status_code = 404
+
         return jsonify({
             "success": False,
             "message": str(error)
-        }), 400
+        }), status_code
 
     current_app.logger.exception(
         "Menu operation failed"
@@ -268,6 +282,8 @@ def change_availability(food_id):
         data = get_json_data()
 
         is_available = data.get("is_available")
+        if is_available is None and "available" in data:
+            is_available = data.get("available")
 
         if type(is_available) is not bool:
 

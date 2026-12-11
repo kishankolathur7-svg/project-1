@@ -160,9 +160,9 @@ def validate_reservation(data):
             "Reservation must be in the future."
         )
 
-    special_request = data.get(
-        "special_request", ""
-    )
+    special_request = data.get("special_request")
+    if special_request is None:
+        special_request = ""
 
     if not isinstance(special_request, str):
         raise ValueError(
@@ -174,12 +174,20 @@ def validate_reservation(data):
             "Special request is too long."
         )
 
-    return {
+    validated = {
         "reservation_date": booking_date,
         "reservation_time": booking_time,
         "guests": guests,
         "special_request": special_request.strip()
     }
+
+    for optional_field in ("customer_name", "phone", "email"):
+        if optional_field in data and data[optional_field] is not None:
+            if not isinstance(data[optional_field], str):
+                raise ValueError(f"{optional_field} must be a string.")
+            validated[optional_field] = data[optional_field].strip()
+
+    return validated
 
 
 # 5. Check table availability
@@ -202,10 +210,10 @@ def create_reservation(
     reservation_model
 ):
 
-    if not user_id:
-        raise ValueError("User ID is required.")
-
     validated = validate_reservation(data)
+
+    if not user_id and (not validated.get("customer_name") or not validated.get("phone")):
+        raise ValueError("User ID or customer name and phone are required.")
 
     reservation_data = {
         "user_id": user_id,
@@ -260,7 +268,7 @@ def get_reservation_by_id(
 
     if (
         not reservation
-        or reservation["user_id"] != user_id
+        or str(reservation.get("user_id")) != str(user_id)
     ):
         raise ValueError("Reservation not found.")
 
@@ -280,7 +288,7 @@ def cancel_reservation(
         reservation_model
     )
 
-    if reservation["status"] not in {
+    if (reservation["status"] or "").lower() not in {
         "pending", "confirmed"
     }:
         raise ValueError(
@@ -312,20 +320,21 @@ def update_reservation_status(
     if not reservation:
         raise ValueError("Reservation not found.")
 
-    current_status = reservation["status"]
+    current_status = (reservation["status"] or "").lower()
+    normalized_new = (new_status or "").strip().lower()
 
     allowed_statuses = STATUS_TRANSITIONS.get(
         current_status,
         set()
     )
 
-    if new_status not in allowed_statuses:
+    if normalized_new not in allowed_statuses:
         raise ValueError(
             "Invalid reservation status transition."
         )
 
     return reservation_model.update_status(
         reservation_id,
-        new_status,
-        expected_status=current_status
+        normalized_new,
+        expected_status=reservation["status"]
     )

@@ -331,3 +331,96 @@ function renderCheckout() {
 
 // Initialize checkout page
 renderCheckout();
+
+// 11. SYNC NAVBAR AUTH STATE (LOGIN -> MY ACCOUNT / ADMIN PANEL + LOGOUT)
+(function initNavbarAuthSync() {
+  const loginBtn = document.querySelector(".nav-actions .login-btn");
+  if (!loginBtn) return;
+
+  const scriptSrc = document.currentScript?.src;
+  const supabaseUrl = scriptSrc
+    ? new URL("./supabase.js", scriptSrc).href
+    : "../js/supabase.js";
+  const apiUrl = scriptSrc
+    ? new URL("./api.js", scriptSrc).href
+    : "../js/api.js";
+
+  async function updateAuthNav() {
+    try {
+      const [{ supabase }, { apiRequest }] = await Promise.all([
+        import(supabaseUrl),
+        import(apiUrl),
+      ]);
+
+      const applySession = async (session) => {
+        const existingLogout = document.getElementById("navLogoutBtn");
+
+        if (!session?.user) {
+          loginBtn.textContent = "Login";
+          loginBtn.setAttribute("href", "login.html");
+          if (existingLogout) existingLogout.remove();
+          return;
+        }
+
+        let role = session.user.app_metadata?.role || "customer";
+        try {
+          const profileRes = await apiRequest("/api/auth/profile");
+          if (profileRes?.user?.role) {
+            role = profileRes.user.role;
+          }
+        } catch {
+          // Fallback to metadata/profiles if backend profile check fails
+        }
+
+        if (role === "admin") {
+          loginBtn.textContent = "Admin Panel";
+          loginBtn.setAttribute("href", "../admin/dashboard.html");
+        } else {
+          loginBtn.textContent = "My Account";
+          loginBtn.setAttribute("href", "customer-dashboard.html");
+        }
+        loginBtn.style.whiteSpace = "nowrap";
+
+        if (!existingLogout && loginBtn.parentElement) {
+          const logoutBtn = document.createElement("button");
+          logoutBtn.type = "button";
+          logoutBtn.id = "navLogoutBtn";
+          logoutBtn.className = "cart-link";
+          logoutBtn.style.background = "none";
+          logoutBtn.style.border = "none";
+          logoutBtn.style.cursor = "pointer";
+          logoutBtn.style.padding = "0";
+          logoutBtn.style.fontFamily = "inherit";
+          logoutBtn.style.whiteSpace = "nowrap";
+          logoutBtn.textContent = "Logout";
+
+          logoutBtn.addEventListener("click", async () => {
+            logoutBtn.disabled = true;
+            try {
+              await supabase.auth.signOut();
+              window.location.href = "index.html";
+            } catch (err) {
+              console.error("Logout failed:", err);
+              logoutBtn.disabled = false;
+            }
+          });
+
+          loginBtn.parentElement.appendChild(logoutBtn);
+        }
+      };
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      await applySession(session);
+
+      supabase.auth.onAuthStateChange((_event, nextSession) => {
+        applySession(nextSession);
+      });
+    } catch (error) {
+      console.warn("Unable to sync navbar auth state:", error);
+    }
+  }
+
+  updateAuthNav();
+})();

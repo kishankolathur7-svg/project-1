@@ -1,3 +1,4 @@
+import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
 
 // ==========================================
@@ -33,19 +34,14 @@ async function verifyAdmin() {
     return false;
   }
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (error || profile?.role !== "admin") {
+  try {
+    await apiRequest("/api/admin/verify");
+    return true;
+  } catch {
     await supabase.auth.signOut();
     window.location.replace("../templates/login.html");
     return false;
   }
-
-  return true;
 }
 
 // ==========================================
@@ -57,28 +53,8 @@ async function loadReservations() {
   refreshButton.disabled = true;
 
   try {
-    const { data, error } = await supabase
-      .from("reservations")
-      .select(
-        `
-        id,
-        customer_id,
-        customer_name,
-        phone,
-        email,
-        reservation_date,
-        reservation_time,
-        guests,
-        special_request,
-        status,
-        created_at
-      `,
-      )
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    reservations = data || [];
+    const result = await apiRequest("/api/admin/reservations");
+    reservations = result?.reservations || [];
 
     updateStatistics();
     displayReservations();
@@ -119,11 +95,11 @@ function updateStatistics() {
   ).length;
 
   const pendingCount = reservations.filter(
-    (item) => item.status === "Pending",
+    (item) => String(item.status || "").toLowerCase() === "pending",
   ).length;
 
   const confirmedCount = reservations.filter(
-    (item) => item.status === "Confirmed",
+    (item) => String(item.status || "").toLowerCase() === "confirmed",
   ).length;
 
   $("totalReservations").textContent = reservations.length;
@@ -188,7 +164,8 @@ function displayReservations() {
     );
 
     const matchesStatus =
-      selectedStatus === "all" || item.status === selectedStatus;
+      selectedStatus === "all" ||
+      String(item.status || "").toLowerCase() === selectedStatus.toLowerCase();
 
     const matchesDate = !selectedDate || item.reservation_date === selectedDate;
 
@@ -261,9 +238,10 @@ function displayReservations() {
     const statusCell = document.createElement("td");
     const badge = document.createElement("span");
 
-    const currentStatus = STATUSES.includes(item.status)
-      ? item.status
-      : "Pending";
+    const currentStatus =
+      STATUSES.find(
+        (s) => s.toLowerCase() === String(item.status || "").toLowerCase(),
+      ) || "Pending";
 
     badge.className =
       "reservation-status status-" + currentStatus.toLowerCase();
@@ -364,21 +342,21 @@ async function updateReservationStatus(id, newStatus, button) {
   button.textContent = "Updating...";
 
   try {
-    const { data, error } = await supabase
-      .from("reservations")
-      .update({ status: newStatus })
-      .eq("id", id)
-      .select("id, status")
-      .single();
+    const result = await apiRequest(
+      `/api/reservations/${encodeURIComponent(id)}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status: newStatus.toLowerCase() }),
+      }
+    );
 
-    if (error) throw error;
-
-    reservation.status = data.status;
+    const updatedStatus = result?.reservation?.status || newStatus;
+    reservation.status = updatedStatus;
 
     updateStatistics();
     displayReservations();
 
-    message.textContent = `Reservation successfully updated to ${data.status}.`;
+    message.textContent = `Reservation successfully updated to ${updatedStatus}.`;
   } catch (error) {
     console.error("Reservation update error:", error);
 

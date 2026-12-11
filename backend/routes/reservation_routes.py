@@ -6,9 +6,12 @@ Reservation Routes
 
 from flask import (
     Blueprint,
+    request,
     jsonify,
     current_app
 )
+
+from backend.services.auth_services import get_user
 
 from backend.services.reservation_service import (
     check_availability,
@@ -146,9 +149,23 @@ def book_table():
 
     try:
 
-        user_id = get_authenticated_user_id()
+        user_id = None
+        if request.headers.get("Authorization"):
+            access_token = get_access_token()
+            auth_response = get_user(access_token)
+            if not auth_response.user:
+                raise PermissionError("Authentication required.")
+            user_id = auth_response.user.id
 
         data = get_json_data()
+
+        if not user_id and (
+            not isinstance(data.get("customer_name"), str) or not data["customer_name"].strip()
+            or not isinstance(data.get("phone"), str) or not data["phone"].strip()
+        ):
+            if "customer_name" not in data and "phone" not in data:
+                raise PermissionError("Authentication required.")
+            raise ValueError("Customer name and phone are required.")
 
         result = create_reservation(
             user_id,
