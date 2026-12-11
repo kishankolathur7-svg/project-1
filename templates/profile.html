@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | Foodie's</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <main>
+        <nav aria-label="Customer navigation">
+            <a href="customer-dashboard.html">Dashboard</a> ·
+            <a href="order-history.html">My orders</a>
+        </nav>
+
+        <h1>My profile</h1>
+        <p id="message" role="status">Loading your profile…</p>
+
+        <dl id="profile" hidden>
+            <dt>Full name</dt>
+            <dd id="fullName"></dd>
+            <dt>Email</dt>
+            <dd id="email"></dd>
+            <dt>Phone</dt>
+            <dd id="phone"></dd>
+            <dt>Delivery address</dt>
+            <dd id="address"></dd>
+        </dl>
+
+        <p id="editHint" hidden>
+            To edit your details, open your
+            <a href="customer-dashboard.html">dashboard</a> and select Profile.
+        </p>
+        <a id="loginLink" href="login.html" hidden>Log in to Foodie's</a>
+    </main>
+
+    <script type="module">
+        import { apiRequest } from "../js/api.js";
+
+        const message = document.getElementById("message");
+
+        async function loadProfile() {
+            try {
+                const { user } = await apiRequest("/api/auth/profile");
+
+                document.getElementById("fullName").textContent =
+                    user.full_name || user.name || "Not provided";
+                document.getElementById("email").textContent =
+                    user.email || "Not provided";
+                document.getElementById("phone").textContent =
+                    user.phone || "Not provided";
+                document.getElementById("address").textContent =
+                    [user.address, user.city, user.pincode]
+                        .filter(Boolean)
+                        .join(", ") || "Not provided";
+
+                document.getElementById("profile").hidden = false;
+                document.getElementById("editHint").hidden = false;
+                message.textContent = "";
+            } catch (error) {
+                message.textContent = error.message || "Unable to load your profile.";
+                document.getElementById("loginLink").hidden = false;
+            }
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

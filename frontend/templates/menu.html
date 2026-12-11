@@ -1,1 +1,21 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu | Foodie's</title>
+</head>
+<body>
+    <p><a id="menuLink" href="../../templates/menu.html">Open the menu</a></p>
+
+    <script>
+        const link = document.getElementById("menuLink");
+        const destination = new URL(link.href);
+        destination.search = window.location.search;
+        destination.hash = window.location.hash;
+        link.href = destination.href;
+        window.location.replace(destination.href);
+    </script>
+</body>
+</html>

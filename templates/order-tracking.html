@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Order | Foodie's</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <main>
+        <nav aria-label="Customer navigation">
+            <a href="order-history.html">Back to my orders</a>
+        </nav>
+
+        <h1>Track order</h1>
+        <p id="message" role="status"></p>
+
+        <dl id="details" hidden>
+            <dt>Order number</dt>
+            <dd id="orderNumber"></dd>
+            <dt>Order status</dt>
+            <dd id="orderStatus"></dd>
+            <dt>Payment status</dt>
+            <dd id="paymentStatus"></dd>
+        </dl>
+
+        <button id="refresh" type="button" hidden>Refresh status</button>
+        <a id="loginLink" href="login.html" hidden>Log in to Foodie's</a>
+    </main>
+
+    <script type="module">
+        import { apiRequest } from "../js/api.js";
+
+        const orderId = new URLSearchParams(window.location.search).get("id");
+        const message = document.getElementById("message");
+        const details = document.getElementById("details");
+        const refresh = document.getElementById("refresh");
+        const loginLink = document.getElementById("loginLink");
+
+        async function loadOrder() {
+            refresh.disabled = true;
+            details.hidden = true;
+            loginLink.hidden = true;
+            message.textContent = "Checking your order…";
+
+            try {
+                const { order } = await apiRequest(
+                    `/api/orders/${encodeURIComponent(orderId)}`
+                );
+
+                document.getElementById("orderNumber").textContent =
+                    order.order_number || order.id;
+                document.getElementById("orderStatus").textContent =
+                    order.status || "Status unavailable";
+                document.getElementById("paymentStatus").textContent =
+                    order.payment_status || "Status unavailable";
+
+                details.hidden = false;
+                message.textContent = "Order status updated.";
+            } catch (error) {
+                message.textContent = error.message || "Unable to load this order.";
+                loginLink.hidden = false;
+            } finally {
+                refresh.disabled = false;
+            }
+        }
+
+        if (orderId) {
+            refresh.hidden = false;
+            refresh.addEventListener("click", loadOrder);
+            loadOrder();
+        } else {
+            message.textContent = "Open My orders and select the order you want to track.";
+        }
+    </script>
+</body>
+</html>
