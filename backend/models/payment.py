@@ -107,7 +107,8 @@ def update_status(payment_id, new_status: str, expected_status: str | None = Non
         payment.status = new_status
         order = session.get(Order, payment.order_id)
         if order:
-            order.payment_status = new_status
+            from .order import normalize_payment_status
+            order.payment_status = normalize_payment_status(new_status)
         session.flush()
         session.refresh(payment)
         return payment.to_dict()

@@ -106,23 +106,26 @@ def get_or_create_customer_for_user(
         raise ValueError("Invalid user ID.")
 
     with get_db_session() as session:
+        safe_name = (full_name or "Customer").strip() or "Customer"
+        safe_phone = (phone or "").strip()
+
         profile = session.get(Profile, parsed_id)
         if not profile:
             profile = Profile(
                 id=parsed_id,
-                full_name=full_name,
+                full_name=safe_name,
                 role=role or "customer",
             )
             session.add(profile)
         elif full_name and not profile.full_name:
-            profile.full_name = full_name
+            profile.full_name = safe_name
 
         customer = session.scalar(select(Customer).where(Customer.user_id == parsed_id))
         if not customer:
             customer = Customer(
                 user_id=parsed_id,
                 full_name=(full_name or profile.full_name or "Customer").strip(),
-                phone=phone,
+                phone=safe_phone,
                 email=email,
                 address=address,
                 city=city,
@@ -190,7 +193,7 @@ def create_or_update_guest_customer(
     with get_db_session() as session:
         customer = Customer(
             full_name=full_name.strip(),
-            phone=phone.strip() if phone else None,
+            phone=phone.strip() if phone else "",
             email=email.strip() if email else None,
             address=address.strip() if address else None,
             city=city.strip() if city else None,

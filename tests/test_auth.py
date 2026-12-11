@@ -200,7 +200,7 @@ def test_reservation_submission_retrieval_and_admin_update(client_and_db, monkey
         json={"status": "confirmed"},
     )
     assert admin_res.status_code == 200
-    assert admin_res.get_json()["reservation"]["status"] == "confirmed"
+    assert admin_res.get_json()["reservation"]["status"] == "Confirmed"
 
     # Guest reservation works without auth header
     guest_res = client.post(

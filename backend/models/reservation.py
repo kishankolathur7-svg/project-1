@@ -31,7 +31,7 @@ class Reservation(Base):
     reservation_time: Mapped[time] = mapped_column(Time, nullable=False)
     guests: Mapped[int] = mapped_column(Integer, nullable=False)
     special_request: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending", server_default="pending")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="Pending", server_default="Pending")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     customer: Mapped["Customer | None"] = relationship(back_populates="reservations")
@@ -60,6 +60,21 @@ class Reservation(Base):
 
     def __repr__(self) -> str:
         return f"<Reservation id={self.id} customer_name={self.customer_name!r}>"
+
+
+RESERVATION_STATUS_TO_DB = {
+    "pending": "Pending",
+    "confirmed": "Confirmed",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+}
+
+
+def normalize_reservation_status(status: str | None) -> str:
+    key = (status or "pending").strip().lower()
+    if key not in RESERVATION_STATUS_TO_DB:
+        raise ValueError(f"Unsupported reservation status: {status}")
+    return RESERVATION_STATUS_TO_DB[key]
 
 
 def _parse_date(value) -> date:
@@ -167,7 +182,7 @@ def create_if_available(reservation_data: dict) -> dict | None:
             reservation_time=booking_time,
             guests=guests,
             special_request=reservation_data.get("special_request") or None,
-            status=reservation_data.get("status", "pending"),
+            status=normalize_reservation_status(reservation_data.get("status", "Pending")),
         )
         session.add(reservation)
         session.flush()
@@ -230,7 +245,7 @@ def update_status(reservation_id, new_status: str, expected_status: str | None =
             return None
         if expected_status is not None and (reservation.status or "").lower() != expected_status.lower():
             return None
-        reservation.status = new_status
+        reservation.status = normalize_reservation_status(new_status)
         session.flush()
         session.refresh(reservation)
         return reservation.to_dict()

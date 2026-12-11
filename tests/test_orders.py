@@ -140,10 +140,10 @@ def test_order_creation_totals_and_admin_workflow(order_client):
     status_res = order_client.patch(
         f"/api/orders/{order['id']}/status",
         headers={"Authorization": "Bearer admin-token"},
-        json={"status": "confirmed"},
+        json={"status": "preparing"},
     )
     assert status_res.status_code == 200
-    assert status_res.get_json()["order"]["status"] == "confirmed"
+    assert status_res.get_json()["order"]["status"] == "Preparing"
 
     # Guest checkout works without auth header
     guest_res = order_client.post(

@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 import os
+from urllib.parse import quote_plus, unquote
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import scoped_session, sessionmaker
@@ -15,11 +16,21 @@ if not DATABASE_URL:
 
 
 def _normalize_database_url(url: str) -> str:
-    """Use psycopg v3 driver when a plain postgresql:// URL is provided."""
+    """Use psycopg v3 driver and safely URL-encode unencoded password characters."""
     if url.startswith("postgres://"):
-        return "postgresql+psycopg://" + url[len("postgres://"):]
-    if url.startswith("postgresql://"):
-        return "postgresql+psycopg://" + url[len("postgresql://"):]
+        url = "postgresql+psycopg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+
+    if "://" in url and "@" in url:
+        scheme, rest = url.split("://", 1)
+        auth, host_part = rest.rsplit("@", 1)
+        if ":" in auth:
+            user, password = auth.split(":", 1)
+            if any(ch in password for ch in "@:/?#[] "):
+                password = quote_plus(unquote(password))
+            url = f"{scheme}://{user}:{password}@{host_part}"
+
     return url
 
 

@@ -26,7 +26,7 @@ class Order(Base):
     )
     customer_name: Mapped[str] = mapped_column(String(150), nullable=False)
     customer_phone: Mapped[str] = mapped_column(String(30), nullable=False)
-    delivery_address: Mapped[str] = mapped_column(Text, nullable=False)
+    delivery_address: Mapped[str | None] = mapped_column(Text, nullable=True)
     city: Mapped[str | None] = mapped_column(String(100))
     pincode: Mapped[str | None] = mapped_column(String(12))
     delivery_instructions: Mapped[str | None] = mapped_column(Text)
@@ -34,15 +34,9 @@ class Order(Base):
     delivery_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("0.00"))
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     payment_method: Mapped[str] = mapped_column(String(40), nullable=False, default="Cash on Delivery")
-    payment_status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
-    status: Mapped[str] = mapped_column(String(40), nullable=False, default="pending", index=True)
+    payment_status: Mapped[str] = mapped_column(String(30), nullable=False, default="Pending")
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default="Placed", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        onupdate=func.now(),
-        nullable=False,
-    )
 
     customer: Mapped["Customer | None"] = relationship(back_populates="orders")
     items: Mapped[list["OrderItem"]] = relationship(back_populates="order", cascade="all, delete-orphan")
@@ -75,7 +69,6 @@ class Order(Base):
             "payment_status": self.payment_status,
             "status": self.status,
             "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
         if include_items:
             data["items"] = [item.to_dict() for item in self.items]
@@ -125,6 +118,41 @@ class OrderItem(Base):
             "line_total": line_total_str,
             "subtotal": line_total_str,
         }
+
+
+ORDER_STATUS_TO_DB = {
+    "pending": "Placed",
+    "placed": "Placed",
+    "confirmed": "Preparing",
+    "preparing": "Preparing",
+    "ready": "Ready",
+    "out for delivery": "Out for Delivery",
+    "delivered": "Delivered",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+}
+
+PAYMENT_STATUS_TO_DB = {
+    "pending": "Pending",
+    "paid": "Paid",
+    "failed": "Failed",
+    "refunded": "Refunded",
+    "cancelled": "Failed",
+}
+
+
+def normalize_order_status(status: str | None) -> str:
+    key = (status or "placed").strip().lower()
+    if key not in ORDER_STATUS_TO_DB:
+        raise ValueError(f"Unsupported order status: {status}")
+    return ORDER_STATUS_TO_DB[key]
+
+
+def normalize_payment_status(status: str | None) -> str:
+    key = (status or "pending").strip().lower()
+    if key not in PAYMENT_STATUS_TO_DB:
+        raise ValueError(f"Unsupported payment status: {status}")
+    return PAYMENT_STATUS_TO_DB[key]
 
 
 def _generate_order_number() -> str:
@@ -274,8 +302,8 @@ def create_order(order_data: dict, items: list[dict]) -> dict:
             delivery_fee=delivery_fee,
             total=total,
             payment_method=order_data.get("payment_method", "Cash on Delivery"),
-            payment_status=order_data.get("payment_status", "pending"),
-            status=order_data.get("status", "pending"),
+            payment_status=normalize_payment_status(order_data.get("payment_status", "Pending")),
+            status=normalize_order_status(order_data.get("status", "Placed")),
             items=order_item_models,
         )
 
@@ -341,7 +369,7 @@ def update_status(order_id, new_status: str, expected_status: str | None = None)
             return None
         if expected_status is not None and order.status.lower() != expected_status.lower():
             return None
-        order.status = new_status
+        order.status = normalize_order_status(new_status)
         session.flush()
         session.refresh(order)
         return order.to_dict()
@@ -361,9 +389,9 @@ def update_order_admin(order_id, status: str | None = None, payment_status: str 
         if not order:
             return None
         if status is not None:
-            order.status = status
+            order.status = normalize_order_status(status)
         if payment_status is not None:
-            order.payment_status = payment_status
+            order.payment_status = normalize_payment_status(payment_status)
         session.flush()
         session.refresh(order)
         return order.to_dict()
