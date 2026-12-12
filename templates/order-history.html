@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders | Foodie's</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <main>
+        <nav aria-label="Customer navigation">
+            <a href="customer-dashboard.html">Dashboard</a> ·
+            <a href="menu.html">Browse menu</a>
+        </nav>
+
+        <h1>My orders</h1>
+        <p id="message" role="status">Loading your orders…</p>
+        <ul id="orderList"></ul>
+        <a id="loginLink" href="login.html" hidden>Log in to Foodie's</a>
+    </main>
+
+    <script type="module">
+        import { apiRequest } from "../js/api.js";
+
+        const message = document.getElementById("message");
+        const list = document.getElementById("orderList");
+        const currency = new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR"
+        });
+
+        function createOrderRow(order) {
+            const row = document.createElement("li");
+            const heading = document.createElement("h2");
+            const summary = document.createElement("p");
+            const link = document.createElement("a");
+
+            heading.textContent = `Order ${order.order_number || order.id}`;
+            summary.textContent = `${order.status} · ${currency.format(order.total)}`;
+
+            const params = new URLSearchParams({ id: order.id });
+            link.href = `order-tracking.html?${params}`;
+            link.textContent = "Track order";
+
+            row.append(heading, summary, link);
+            return row;
+        }
+
+        async function loadOrders() {
+            try {
+                const { orders } = await apiRequest("/api/orders/");
+                list.replaceChildren(...orders.map(createOrderRow));
+                message.textContent = orders.length
+                    ? ""
+                    : "You haven't placed any orders yet.";
+            } catch (error) {
+                message.textContent = error.message || "Unable to load your orders.";
+                document.getElementById("loginLink").hidden = false;
+            }
+        }
+
+        loadOrders();
+    </script>
+</body>
+</html>

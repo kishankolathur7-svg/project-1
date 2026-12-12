@@ -1,78 +1,89 @@
-// ==========================================
-// FOODIE'S - BACKEND API CLIENT
-// ==========================================
-
-import { supabase } from "./supabase.js";
-
 function resolveApiBaseUrl() {
-  if (typeof window !== "undefined") {
     if (window.FOODIES_API_BASE) {
-      return String(window.FOODIES_API_BASE).replace(/\/+$/, "");
+        return String(window.FOODIES_API_BASE).replace(/\/+$/, "");
     }
-    if (window.location.port === "5000") {
-      return "";
+
+    if (["5500", "5501"].includes(window.location.port)) {
+        return "http://127.0.0.1:5000";
     }
-  }
-  return "http://127.0.0.1:5000";
+
+    // Pages served by Flask use the same origin as the API.
+    return "";
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
 export async function getAccessToken() {
-  try {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    return session?.access_token || null;
-  } catch (error) {
-    console.warn("Unable to read auth session:", error);
-    return null;
-  }
+    const { supabase } = await import("./supabase.js");
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) {
+        throw new Error("Unable to read your login session.");
+    }
+
+    return data.session?.access_token || null;
 }
 
 export async function apiRequest(endpoint, options = {}) {
-  const { auth = true, headers = {}, ...fetchOptions } = options;
+    const { auth = true, headers, ...fetchOptions } = options;
+    const requestHeaders = new Headers(headers);
 
-  const requestHeaders = {
-    "Content-Type": "application/json",
-    ...headers,
-  };
-
-  if (auth) {
-    const token = await getAccessToken();
-    if (token && !requestHeaders.Authorization) {
-      requestHeaders.Authorization = `Bearer ${token}`;
+    if (!requestHeaders.has("Accept")) {
+        requestHeaders.set("Accept", "application/json");
     }
-  }
 
-  let response;
-  try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...fetchOptions,
-      headers: requestHeaders,
-    });
-  } catch (networkError) {
-    throw new Error(
-      "Unable to connect to the Foodie's server. Please ensure the backend is running."
-    );
-  }
+    if (
+        typeof fetchOptions.body === "string" &&
+        !requestHeaders.has("Content-Type")
+    ) {
+        requestHeaders.set("Content-Type", "application/json");
+    }
 
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
+    if (auth && !requestHeaders.has("Authorization")) {
+        const token = await getAccessToken();
 
-  if (!response.ok || (payload && payload.success === false)) {
-    const message =
-      payload?.message ||
-      `Request failed with status ${response.status}. Please try again.`;
-    const error = new Error(message);
-    error.status = response.status;
-    error.payload = payload;
-    throw error;
-  }
+        if (!token) {
+            const error = new Error("Please log in to continue.");
+            error.status = 401;
+            throw error;
+        }
 
-  return payload;
+        requestHeaders.set("Authorization", `Bearer ${token}`);
+    }
+
+    let response;
+
+    try {
+        response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            ...fetchOptions,
+            headers: requestHeaders
+        });
+    } catch {
+        throw new Error("Unable to reach Foodie's backend. Check that Flask is running.");
+    }
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    let payload;
+
+    try {
+        payload = await response.json();
+    } catch {
+        const error = new Error(`Expected JSON from the server (HTTP ${response.status}).`);
+        error.status = response.status;
+        throw error;
+    }
+
+    if (!response.ok || payload?.success === false) {
+        const error = new Error(
+            payload?.message || `Request failed (HTTP ${response.status}).`
+        );
+        error.status = response.status;
+        error.payload = payload;
+        throw error;
+    }
+
+    return payload;
 }
