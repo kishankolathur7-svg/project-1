@@ -1,3 +1,4 @@
+import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
 
 // ==========================================
@@ -55,21 +56,16 @@ async function verifyAdmin() {
     return false;
   }
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", authData.user.id)
-    .single();
-
-  if (error || profile?.role !== "admin") {
+  try {
+    await apiRequest("/api/admin/verify");
+    return true;
+  } catch {
     await supabase.auth.signOut();
 
     window.location.replace("../templates/login.html");
 
     return false;
   }
-
-  return true;
 }
 
 // ==========================================
@@ -82,26 +78,8 @@ async function loadMenuItems() {
   refreshButton.disabled = true;
 
   try {
-    const { data, error } = await supabase
-      .from("menu_items")
-      .select(
-        `
-        id,
-        name,
-        description,
-        price,
-        category,
-        image_url,
-        available,
-        created_at,
-        updated_at
-      `,
-      )
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    menuItems = data || [];
+    const result = await apiRequest("/api/admin/menu");
+    menuItems = result?.foods || [];
 
     updateStatistics();
 
@@ -679,37 +657,24 @@ menuForm.addEventListener("submit", async (event) => {
 
     const itemData = {
       name,
-
       description: description || null,
-
       price,
-
       category,
-
       image_url: imageUrl,
-
-      available,
-
-      updated_at: new Date().toISOString(),
+      is_available: available,
     };
 
-    let error;
-
-    // UPDATE EXISTING FOOD ITEM
-
     if (existingId) {
-      ({ error } = await supabase
-        .from("menu_items")
-        .update(itemData)
-        .eq("id", existingId));
+      await apiRequest(`/api/menu/${encodeURIComponent(existingId)}`, {
+        method: "PUT",
+        body: JSON.stringify(itemData),
+      });
+    } else {
+      await apiRequest("/api/menu/", {
+        method: "POST",
+        body: JSON.stringify(itemData),
+      });
     }
-
-    // INSERT NEW FOOD ITEM
-    else {
-      ({ error } = await supabase.from("menu_items").insert([itemData]));
-    }
-
-    if (error) throw error;
 
     closeModal();
 
@@ -741,16 +706,10 @@ async function toggleAvailability(item, button) {
   button.disabled = true;
 
   try {
-    const { error } = await supabase
-      .from("menu_items")
-      .update({
-        available: newAvailability,
-
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", item.id);
-
-    if (error) throw error;
+    await apiRequest(`/api/menu/${encodeURIComponent(item.id)}/availability`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_available: newAvailability }),
+    });
 
     message.textContent = newAvailability
       ? "Food item is now available."
@@ -782,14 +741,11 @@ async function deleteMenuItem(item, button) {
   button.textContent = "Deleting...";
 
   try {
-    const { error } = await supabase
-      .from("menu_items")
-      .delete()
-      .eq("id", item.id);
+    await apiRequest(`/api/menu/${encodeURIComponent(item.id)}`, {
+      method: "DELETE",
+    });
 
-    if (error) throw error;
-
-    message.textContent = `"${item.name}" deleted successfully.`;
+    message.textContent = `"${item.name}" disabled successfully.`;
 
     await loadMenuItems();
   } catch (error) {

@@ -1,7 +1,7 @@
-import { supabase } from "./supabase.js";
+import { apiRequest } from "./api.js";
 
 // ==========================================
-// FOODIE'S - CUSTOMER MENU (SUPABASE)
+// FOODIE'S - CUSTOMER MENU (BACKEND API)
 // ==========================================
 
 // 1. GET PAGE ELEMENTS
@@ -75,7 +75,7 @@ function createCustomerFoodCard(item) {
   addButton.className = "customer-add-btn add-btn";
   addButton.textContent = "+ Add";
 
-  // IMPORTANT: Store the real Supabase database ID
+  // Store the database ID
   addButton.dataset.menuItemId = item.id;
   addButton.dataset.name = item.name;
   addButton.dataset.price = item.price;
@@ -132,7 +132,7 @@ function displayCustomerMenu() {
   });
 }
 
-// 4. LOAD MENU FROM SUPABASE
+// 4. LOAD MENU FROM BACKEND API
 
 async function loadCustomerMenu() {
   if (!customerMenuGrid) {
@@ -142,24 +142,20 @@ async function loadCustomerMenu() {
 
   customerMenuGrid.innerHTML = "<p>Loading delicious dishes...</p>";
 
-  const { data, error } = await supabase
-    .from("menu_items")
-    .select("id, name, description, price, category, image_url, available")
-    .eq("available", true)
-    .order("created_at", { ascending: false });
+  try {
+    const result = await apiRequest("/api/menu/", { auth: false });
+    customerMenuItems = result?.foods || [];
+    displayCustomerMenu();
+  } catch (error) {
+    console.error("Backend menu error:", error);
 
-  if (error) {
-    console.error("Supabase menu error:", error);
+    if (menuResultCount) {
+      menuResultCount.textContent = "Menu unavailable";
+    }
 
     customerMenuGrid.innerHTML =
       "<p>Unable to load the menu. Please refresh the page.</p>";
-
-    return;
   }
-
-  customerMenuItems = data || [];
-
-  displayCustomerMenu();
 }
 
 // 5. SEARCH FOOD
