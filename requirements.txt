@@ -22,3 +22,6 @@ tzdata
 
 # Automated testing
 pytest
+
+# Production server
+gunicorn
