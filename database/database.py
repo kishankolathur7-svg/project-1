@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import scoped_session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -89,6 +90,16 @@ SQLALCHEMY_DATABASE_URL = normalize_database_url(
 )
 
 
+# Detect Supabase Transaction pooler
+IS_TRANSACTION_POOLER = (
+    SQLALCHEMY_DATABASE_URL.get_backend_name() == "postgresql"
+    and (
+        SQLALCHEMY_DATABASE_URL.host or ""
+    ).lower().endswith(".pooler.supabase.com")
+    and SQLALCHEMY_DATABASE_URL.port == 6543
+)
+
+
 engine_options = {
     "pool_pre_ping": True,
     "echo": False,
@@ -101,6 +112,15 @@ if SQLALCHEMY_DATABASE_URL.get_backend_name() == "postgresql":
         "connect_timeout": 10,
         "sslmode": "require",
     }
+
+    if IS_TRANSACTION_POOLER:
+
+        # Supabase Transaction pooling does not support
+        # automatic prepared statements.
+        engine_options["connect_args"]["prepare_threshold"] = None
+
+        # Supabase already manages connection pooling.
+        engine_options["poolclass"] = NullPool
 
 else:
 
@@ -130,9 +150,11 @@ def get_db():
     session = SessionLocal()
 
     try:
+
         yield session
 
     finally:
+
         session.close()
 
 
@@ -144,13 +166,11 @@ def get_db_session():
     try:
 
         yield session
-
         session.commit()
 
     except Exception:
 
         session.rollback()
-
         raise
 
     finally:
