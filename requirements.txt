@@ -1,7 +1,24 @@
 
+# Flask backend
 Flask
 Flask-Cors
-python-dotenv
+
+# Database and ORM
+Flask-SQLAlchemy
+SQLAlchemy
+psycopg[binary]
+
+# Supabase integration
 supabase
+
+# Environment configuration
+python-dotenv
+
+# HTTP requests
 requests
+
+# Timezone support
+tzdata
+
+# Automated testing
 pytest

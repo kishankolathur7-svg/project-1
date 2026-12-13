@@ -1,20 +1,30 @@
-# Python-generated files
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .coverage
 htmlcov/
 
-# Local virtual environments
+# Virtual environments
 .venv/
 venv/
+env/
 
-# Local credentials
+# Environment configuration
 .env
 .env.*
 !.env.example
 
-# Local logs and operating-system files
+# Logs
 *.log
-Thumbs.db
+
+# Operating system
 .DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+
+# Local databases
+*.db
+*.sqlite3

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>My Dashboard | Foodie's</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/customer-dashboard.css" />
+  </head>
+
+  <body>
+    <!-- HEADER -->
+    <header class="dashboard-header">
+      <a href="index.html" class="logo">Foodie's<span>.</span></a>
+
+      <div class="header-actions">
+        <a href="index.html">Visit Website</a>
+        <button id="logoutButton" type="button">Logout ↗</button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD LAYOUT -->
+    <div class="dashboard-layout">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="sidebar-profile">
+          <div class="avatar" id="userAvatar">F</div>
+          <h3 id="sidebarName">Loading...</h3>
+          <p>Foodie's Customer</p>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-item active" data-section="overview">
+            ⌂ Overview
+          </button>
+
+          <button type="button" class="nav-item" data-section="orders">
+            ▤ My Orders
+          </button>
+
+          <button type="button" class="nav-item" data-section="reservations">
+            ▣ My Reservations
+          </button>
+
+          <button type="button" class="nav-item" data-section="profile">
+            ♙ My Profile
+          </button>
+        </nav>
+
+        <a href="menu.html" class="sidebar-order">+ Order Food</a>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="dashboard-main">
+        <!-- WELCOME -->
+        <section class="welcome-section">
+          <span>YOUR FOODIE'S ACCOUNT</span>
+
+          <h1>
+            Welcome back,
+            <span id="welcomeName">Customer</span>!
+          </h1>
+
+          <p>Manage your orders, reservations and personal details.</p>
+        </section>
+
+        <!-- 1. OVERVIEW -->
+        <section id="overview" class="dashboard-section active-section">
+          <div class="stats-grid">
+            <article class="stat-card">
+              <span>Total Orders</span>
+              <strong id="totalOrders">0</strong>
+              <small>Your food orders</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Active Orders</span>
+              <strong id="activeOrders">0</strong>
+              <small>Currently processing</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Reservations</span>
+              <strong id="totalReservations">0</strong>
+              <small>Your table bookings</small>
+            </article>
+          </div>
+
+          <!-- RECENT ORDERS -->
+          <div class="content-card">
+            <div class="card-heading">
+              <h2>Recent Orders</h2>
+
+              <button type="button" class="text-button" data-section="orders">
+                View All →
+              </button>
+            </div>
+
+            <div id="recentOrders">
+              <p class="empty-message">Loading your orders...</p>
+            </div>
+          </div>
+
+          <!-- RECENT RESERVATIONS -->
+          <div class="content-card">
+            <div class="card-heading">
+              <h2>Upcoming Reservations</h2>
+
+              <button
+                type="button"
+                class="text-button"
+                data-section="reservations"
+              >
+                View All →
+              </button>
+            </div>
+
+            <div id="recentReservations">
+              <p class="empty-message">Loading reservations...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. MY ORDERS -->
+        <section id="orders" class="dashboard-section">
+          <div class="content-card">
+            <div class="card-heading">
+              <h2>My Orders</h2>
+
+              <a href="menu.html" class="primary-button">Order Food +</a>
+            </div>
+
+            <div id="allOrders">
+              <p class="empty-message">Loading orders...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. MY RESERVATIONS -->
+        <section id="reservations" class="dashboard-section">
+          <div class="content-card">
+            <div class="card-heading">
+              <h2>My Reservations</h2>
+
+              <a href="reservation.html" class="primary-button">
+                Book a Table +
+              </a>
+            </div>
+
+            <div id="allReservations">
+              <p class="empty-message">Loading reservations...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. MY PROFILE -->
+        <section id="profile" class="dashboard-section">
+          <!-- PERSONAL INFORMATION -->
+          <div class="content-card">
+            <div class="card-heading">
+              <div>
+                <h2>Personal Information</h2>
+                <p>Manage your personal and delivery details.</p>
+              </div>
+            </div>
+
+            <form id="profileForm" class="profile-details">
+              <label for="profileName">Full Name</label>
+
+              <input
+                type="text"
+                id="profileName"
+                maxlength="100"
+                required
+                placeholder="Enter your full name"
+              />
+
+              <!-- CURRENT EMAIL -->
+              <label for="profileEmail">Current Email Address</label>
+
+              <input type="email" id="profileEmail" readonly />
+
+              <small>Your registered login email address.</small>
+
+              <label for="profilePhone">Phone Number</label>
+
+              <input
+                type="tel"
+                id="profilePhone"
+                maxlength="15"
+                required
+                placeholder="Enter your phone number"
+              />
+
+              <label for="profileAddress">Delivery Address</label>
+
+              <textarea
+                id="profileAddress"
+                rows="3"
+                maxlength="300"
+                placeholder="Enter your delivery address"
+              ></textarea>
+
+              <label for="profileCity">City</label>
+
+              <input
+                type="text"
+                id="profileCity"
+                maxlength="100"
+                placeholder="Enter your city"
+              />
+
+              <label for="profilePincode">Pincode</label>
+
+              <input
+                type="text"
+                id="profilePincode"
+                maxlength="10"
+                placeholder="Enter your pincode"
+              />
+
+              <div class="profile-form-actions">
+                <button
+                  type="submit"
+                  id="saveProfileButton"
+                  class="primary-button"
+                >
+                  Save Changes
+                </button>
+              </div>
+
+              <p
+                id="profileMessage"
+                class="profile-note"
+                aria-live="polite"
+              ></p>
+            </form>
+          </div>
+
+          <!-- EMAIL CHANGE -->
+          <div class="content-card">
+            <div class="card-heading">
+              <div>
+                <h2>Change Email Address</h2>
+                <p>Update your account email after completing verification.</p>
+              </div>
+            </div>
+
+            <form id="emailChangeForm" class="profile-details">
+              <label for="newEmail">New Email Address</label>
+
+              <input
+                type="email"
+                id="newEmail"
+                required
+                maxlength="254"
+                placeholder="Enter your new email address"
+                autocomplete="email"
+              />
+
+              <small>
+                Supabase will send verification emails to your existing and new
+                email addresses.
+              </small>
+
+              <div class="profile-form-actions">
+                <button
+                  type="submit"
+                  id="requestEmailChangeButton"
+                  class="primary-button"
+                >
+                  Request Email Change
+                </button>
+              </div>
+
+              <p
+                id="emailChangeMessage"
+                class="profile-note"
+                aria-live="polite"
+              ></p>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- CUSTOMER DASHBOARD JAVASCRIPT -->
+    <script type="module" src="../js/customer-dashboard.js"></script>
+  </body>
+</html>

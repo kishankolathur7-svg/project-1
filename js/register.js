@@ -1,100 +1,101 @@
-import { supabase } from "./supabase.js";
+import { registerCustomer } from "./auth.js";
 
-const registerForm = document.getElementById("registerForm");
-const registerButton = document.getElementById("registerButton");
-const registerMessage = document.getElementById("registerMessage");
+const form = document.getElementById("registerForm");
+const button = document.getElementById("registerButton");
+const message = document.getElementById("registerMessage");
 
-function showMessage(message, type = "error") {
-  registerMessage.textContent = message;
-  registerMessage.className = `form-message ${type}`;
+function showMessage(text, type) {
+    message.textContent = text;
+    message.className = `form-message ${type}`;
 }
 
-registerForm?.addEventListener("submit", async (event) => {
-  event.preventDefault();
+if (form && button && message) {
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
 
-  const fullName = document.getElementById("fullName").value.trim();
-  const email = document.getElementById("email").value.trim();
-  const phone = document.getElementById("phone").value.trim();
-  const password = document.getElementById("password").value;
-  const confirmPassword = document.getElementById("confirmPassword").value;
+        if (button.disabled) return;
 
-  // Validate required fields
-  if (!fullName || !email || !phone || !password || !confirmPassword) {
-    showMessage("Please fill in all required fields.");
-    return;
-  }
+        const fullName =
+            document.getElementById("fullName").value.trim();
 
-  // Validate Indian mobile number
-  if (!/^[6-9]\d{9}$/.test(phone)) {
-    showMessage("Please enter a valid 10-digit Indian mobile number.");
-    return;
-  }
+        const email =
+            document.getElementById("email").value.trim();
 
-  // Validate password length
-  if (password.length < 8) {
-    showMessage("Password must contain at least 8 characters.");
-    return;
-  }
+        const phone =
+            document.getElementById("phone").value.trim();
 
-  // Confirm password
-  if (password !== confirmPassword) {
-    showMessage("Passwords do not match.");
-    return;
-  }
+        const password =
+            document.getElementById("password").value;
 
-  registerButton.disabled = true;
-  registerButton.textContent = "Creating your account...";
+        const confirmPassword =
+            document.getElementById("confirmPassword").value;
 
-  showMessage("Please wait while we create your account.", "success");
+        if (!fullName || !email) {
+            showMessage("Enter your name and email.", "error");
+            return;
+        }
 
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          phone: phone,
-        },
-        emailRedirectTo: window.location.origin + "/templates/login.html",
-      },
+        if (!/^[6-9]\d{9}$/.test(phone)) {
+            showMessage("Enter a valid 10-digit mobile number.", "error");
+            return;
+        }
+
+        if (password.length < 8) {
+            showMessage("Use at least eight password characters.", "error");
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            showMessage("Passwords do not match.", "error");
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Creating account…";
+
+        let redirecting = false;
+
+        showMessage("Registering your customer account…", "success");
+
+        try {
+            const data = await registerCustomer({
+                fullName,
+                email,
+                phone,
+                password
+            });
+
+            if (data.session && data.user) {
+                showMessage("Registration successful.", "success");
+
+                form.reset();
+
+                window.location.assign("customer-dashboard.html");
+                redirecting = true;
+
+            } else if (data.user) {
+                showMessage(
+                    "Check your email for a confirmation link before signing in.",
+                    "success"
+                );
+
+                form.reset();
+
+            } else {
+                throw new Error("Registration could not be completed.");
+            }
+
+        } catch (error) {
+            showMessage(
+                error.message || "Unable to create your account.",
+                "error"
+            );
+
+        } finally {
+            if (!redirecting) {
+                button.disabled = false;
+                button.textContent = "Create customer account";
+            }
+        }
     });
-
-    if (error) throw error;
-
-    if (data.user && data.session) {
-      showMessage(
-        "Your account was created successfully! You can now continue to login.",
-        "success",
-      );
-
-      registerForm.reset();
-
-      setTimeout(() => {
-        window.location.href = "login.html";
-      }, 2000);
-    } else if (data.user) {
-      showMessage(
-        "Registration successful! Please check your email and verify your account before logging in.",
-        "success",
-      );
-
-      registerForm.reset();
-    } else {
-      throw new Error("Unable to create your account. Please try again.");
-    }
-  } catch (error) {
-    console.error("Registration error:", error);
-
-    let message = error.message || "Registration failed.";
-
-    if (message.toLowerCase().includes("already registered")) {
-      message = "This email is already registered. Please sign in instead.";
-    }
-
-    showMessage(message, "error");
-  } finally {
-    registerButton.disabled = false;
-    registerButton.innerHTML = "Create Account <span>→</span>";
-  }
-});
+}

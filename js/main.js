@@ -1,333 +1,379 @@
-// ==========================================
-// FOODIE'S - MAIN JAVASCRIPT
-// ==========================================
-
-// 1. MOBILE NAVIGATION
-
 const menuToggle = document.getElementById("menuToggle");
 const navLinks = document.getElementById("navLinks");
 
-if (menuToggle && navLinks) {
-  menuToggle.addEventListener("click", () => {
-    navLinks.classList.toggle("active");
-  });
-}
+menuToggle?.addEventListener("click", () => {
+    navLinks?.classList.toggle("active");
+});
 
-// 2. LOAD CART DATA
+const CART_STORAGE_KEY = "foodiesCart";
+const MAX_CART_QUANTITY = 20;
+const CART_DELIVERY_FEE = 40;
 
 let cart = [];
 
 try {
-  cart = JSON.parse(localStorage.getItem("foodiesCart")) || [];
-
-  if (!Array.isArray(cart)) {
-    cart = [];
-  }
-} catch (error) {
-  cart = [];
-}
-
-// 3. SAVE CART
-
-function saveCart() {
-  localStorage.setItem("foodiesCart", JSON.stringify(cart));
-}
-
-// 4. UPDATE NAVIGATION CART COUNT
-
-function updateCartCount() {
-  const cartCount = document.querySelector(".cart-count");
-
-  if (cartCount) {
-    const totalItems = cart.reduce(
-      (total, item) => total + Number(item.quantity || 0),
-      0,
+    const saved = JSON.parse(
+        localStorage.getItem(CART_STORAGE_KEY) || "[]"
     );
 
-    cartCount.textContent = totalItems;
-  }
+    if (Array.isArray(saved)) {
+        cart = saved.filter((item) =>
+            item &&
+            typeof item.menuItemId === "string" &&
+            Number.isInteger(Number(item.quantity)) &&
+            Number(item.quantity) > 0 &&
+            Number.isFinite(Number(item.price)) &&
+            Number(item.price) >= 0
+        ).map((item) => ({
+            menuItemId: item.menuItemId,
+            name: String(item.name || "Food item"),
+            price: Number(item.price),
+            quantity: Number(item.quantity)
+        }));
+    }
+} catch {
+    cart = [];
 }
 
-// ADD FOOD TO CART
-function addToCart(name, price, menuItemId) {
-  if (!menuItemId) {
-    alert("This dish is missing its database ID. Please refresh the page.");
-    return;
-  }
+function money(value) {
+    return "₹" + Number(value).toFixed(2);
+}
 
-  const existingItem = cart.find((item) => item.menuItemId === menuItemId);
+function setText(id, value) {
+    const element = document.getElementById(id);
 
-  if (existingItem) {
-    existingItem.quantity += 1;
-  } else {
-    cart.push({
-      menuItemId: menuItemId,
-      name: name,
-      price: Number(price),
-      quantity: 1,
+    if (element) element.textContent = value;
+}
+
+function makeElement(tag, className, text) {
+    const element = document.createElement(tag);
+
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+
+    return element;
+}
+
+function saveCart() {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+}
+
+function updateCartCount() {
+    const quantity = cart.reduce(
+        (sum, item) => sum + item.quantity, 0
+    );
+
+    document.querySelectorAll(".cart-count").forEach((element) => {
+        element.textContent = quantity;
     });
-  }
-
-  saveCart();
-  updateCartCount();
-
-  alert(name + " added to your cart!");
 }
 
-// Make this function accessible to menu.js
+function addToCart(name, price, menuItemId) {
+    price = Number(price);
+
+    if (!menuItemId || !name || !Number.isFinite(price) || price < 0) {
+        alert("Dish information is unavailable. Refresh the menu.");
+        return;
+    }
+
+    const item = cart.find(
+        (entry) => entry.menuItemId === menuItemId
+    );
+
+    if (item) {
+        if (item.quantity >= MAX_CART_QUANTITY) {
+            alert("Maximum quantity per dish is 20.");
+            return;
+        }
+
+        item.quantity += 1;
+        item.price = price;
+        item.name = name;
+
+    } else {
+        cart.push({
+            menuItemId,
+            name,
+            price,
+            quantity: 1
+        });
+    }
+
+    saveCart();
+    updateCartCount();
+    renderCart();
+
+    alert(`${name} added to your cart.`);
+}
+
 window.addToCart = addToCart;
 
-/// CONNECT ADD BUTTONS — supports dynamically loaded Supabase items
-document.addEventListener("click", function (event) {
-  const button = event.target.closest(".add-btn");
+function changeQuantity(index, amount) {
+    const item = cart[index];
 
-  if (!button) return;
+    if (!item) return;
 
-  const name = button.dataset.name;
-  const price = button.dataset.price;
-  const menuItemId = button.dataset.menuItemId;
+    const next = item.quantity + amount;
 
-  if (
-    !name ||
-    price === undefined ||
-    price === "" ||
-    !Number.isFinite(Number(price)) ||
-    !menuItemId
-  ) {
-    alert("Food item details are missing. Please refresh the page.");
-    return;
-  }
+    if (next > MAX_CART_QUANTITY) {
+        alert("Maximum quantity per dish is 20.");
+        return;
+    }
 
-  addToCart(name, price, menuItemId);
-});
+    if (next <= 0) {
+        cart.splice(index, 1);
+    } else {
+        item.quantity = next;
+    }
 
-// 7. DISPLAY CART ITEMS
+    saveCart();
+    updateCartCount();
+    renderCart();
+    renderCheckout();
+}
+
+function createCartRow(item, index) {
+    const row = makeElement("div", "cart-item");
+    const info = makeElement("div", "cart-item-info");
+
+    const name = makeElement("h3", "", item.name);
+    const price = makeElement("p", "", `${money(item.price)} each`);
+
+    const remove = makeElement("button", "remove-btn", "Remove");
+    remove.type = "button";
+
+    remove.addEventListener("click", () => {
+        cart.splice(index, 1);
+        saveCart();
+        updateCartCount();
+        renderCart();
+        renderCheckout();
+    });
+
+    info.append(name, price, remove);
+
+    const controls = makeElement("div", "cart-item-controls");
+
+    const minus = makeElement("button", "quantity-btn", "−");
+    const plus = makeElement("button", "quantity-btn", "+");
+
+    minus.type = "button";
+    plus.type = "button";
+    minus.setAttribute("aria-label", `Remove one ${item.name}`);
+    plus.setAttribute("aria-label", `Add one ${item.name}`);
+
+    plus.disabled = item.quantity >= MAX_CART_QUANTITY;
+
+    minus.addEventListener("click", () => changeQuantity(index, -1));
+    plus.addEventListener("click", () => changeQuantity(index, 1));
+
+    controls.append(
+        minus,
+        makeElement("span", "quantity-number", item.quantity),
+        plus
+    );
+
+    const total = makeElement(
+        "div",
+        "cart-item-total",
+        money(item.price * item.quantity)
+    );
+
+    row.append(info, controls, total);
+
+    return row;
+}
+
+function cartSubtotal() {
+    return cart.reduce(
+        (sum, item) => sum + item.price * item.quantity, 0
+    );
+}
 
 function renderCart() {
-  const cartContainer = document.getElementById("cartItems");
+    const container = document.getElementById("cartItems");
 
-  // Only run on the cart page
-  if (!cartContainer) return;
+    if (!container) return;
 
-  const itemCount = document.getElementById("itemCount");
-  const subtotalElement = document.getElementById("subtotal");
-  const deliveryElement = document.getElementById("deliveryFee");
-  const totalElement = document.getElementById("grandTotal");
-  const checkoutButton = document.getElementById("checkoutBtn");
+    const checkoutButton = document.getElementById("checkoutBtn");
 
-  if (cart.length === 0) {
-    cartContainer.innerHTML = `
-            <div class="empty-cart">
-                <h3>Your cart is empty!</h3>
-                <p>Looks like you haven't added any delicious food yet.</p>
-                <a href="menu.html">Explore Menu</a>
-            </div>
-        `;
+    container.replaceChildren();
 
-    itemCount.textContent = "0 items";
-    subtotalElement.textContent = "₹0";
-    deliveryElement.textContent = "₹0";
-    totalElement.textContent = "₹0";
-    checkoutButton.disabled = true;
+    if (!cart.length) {
+        const empty = makeElement("div", "empty-cart");
 
-    return;
-  }
+        const link = makeElement("a", "", "Explore menu");
+        link.href = "menu.html";
 
-  checkoutButton.disabled = false;
+        empty.append(
+            makeElement("h3", "", "Your cart is empty"),
+            makeElement("p", "", "Find your next favourite dish."),
+            link
+        );
 
-  let subtotal = 0;
-  let totalQuantity = 0;
+        container.appendChild(empty);
 
-  cartContainer.innerHTML = "";
+        setText("itemCount", "0 items");
+        setText("subtotal", "₹0.00");
+        setText("deliveryFee", "₹0.00");
+        setText("grandTotal", "₹0.00");
 
-  cart.forEach((item, index) => {
-    const price = Number(item.price);
-    const quantity = Number(item.quantity);
+        if (checkoutButton) checkoutButton.disabled = true;
 
-    subtotal += price * quantity;
-    totalQuantity += quantity;
+        return;
+    }
 
-    const itemElement = document.createElement("div");
+    cart.forEach((item, index) => {
+        container.appendChild(createCartRow(item, index));
+    });
 
-    itemElement.className = "cart-item";
+    const quantity = cart.reduce(
+        (sum, item) => sum + item.quantity, 0
+    );
 
-    itemElement.innerHTML = `
-            <div class="cart-item-info">
-                <h3>${item.name}</h3>
-                <p>₹${price.toFixed(2)} each</p>
+    const subtotal = cartSubtotal();
 
-                <button class="remove-btn" data-index="${index}">
-                    Remove
-                </button>
-            </div>
+    setText("itemCount", `${quantity} item${quantity === 1 ? "" : "s"}`);
+    setText("subtotal", money(subtotal));
+    setText("deliveryFee", money(CART_DELIVERY_FEE));
+    setText("grandTotal", money(subtotal + CART_DELIVERY_FEE));
 
-            <div class="cart-item-controls">
-
-                <button class="quantity-btn"
-                    data-action="decrease"
-                    data-index="${index}">
-                    −
-                </button>
-
-                <span class="quantity-number">
-                    ${quantity}
-                </span>
-
-                <button class="quantity-btn"
-                    data-action="increase"
-                    data-index="${index}">
-                    +
-                </button>
-
-            </div>
-
-            <div class="cart-item-total">
-                ₹${(price * quantity).toFixed(2)}
-            </div>
-        `;
-
-    cartContainer.appendChild(itemElement);
-  });
-
-  // Delivery charge: sample fixed amount
-  const deliveryFee = 40;
-
-  const grandTotal = subtotal + deliveryFee;
-
-  itemCount.textContent =
-    totalQuantity + (totalQuantity === 1 ? " item" : " items");
-
-  subtotalElement.textContent = "₹" + subtotal.toFixed(2);
-  deliveryElement.textContent = "₹" + deliveryFee.toFixed(2);
-  totalElement.textContent = "₹" + grandTotal.toFixed(2);
+    if (checkoutButton) checkoutButton.disabled = false;
 }
 
-// 8. HANDLE QUANTITY AND REMOVE BUTTONS
+function renderCheckout() {
+    const container = document.getElementById("checkoutItems");
+
+    if (!container) return;
+
+    const layout = document.getElementById("checkoutLayout");
+    const empty = document.getElementById("checkoutEmpty");
+
+    if (!cart.length) {
+        layout.hidden = true;
+        empty.hidden = false;
+        return;
+    }
+
+    layout.hidden = false;
+    empty.hidden = true;
+
+    container.replaceChildren();
+
+    for (const item of cart) {
+        const row = makeElement("div", "checkout-product");
+        const description = makeElement("div");
+
+        description.append(
+            makeElement("div", "checkout-product-name", item.name),
+            makeElement(
+                "div",
+                "checkout-product-quantity",
+                `Quantity: ${item.quantity}`
+            )
+        );
+
+        row.append(
+            description,
+            makeElement(
+                "div",
+                "checkout-product-price",
+                money(item.price * item.quantity)
+            )
+        );
+
+        container.appendChild(row);
+    }
+
+    const subtotal = cartSubtotal();
+
+    setText("checkoutSubtotal", money(subtotal));
+    setText("checkoutDelivery", money(CART_DELIVERY_FEE));
+    setText("checkoutTotal", money(subtotal + CART_DELIVERY_FEE));
+}
 
 document.addEventListener("click", (event) => {
-  const quantityButton = event.target.closest(".quantity-btn");
-  const removeButton = event.target.closest(".remove-btn");
+    const button = event.target.closest(".add-btn");
 
-  if (quantityButton) {
-    const index = Number(quantityButton.dataset.index);
-    const action = quantityButton.dataset.action;
+    if (!button) return;
 
-    if (!Number.isInteger(index) || !cart[index]) return;
-
-    if (action === "increase") {
-      cart[index].quantity += 1;
-    }
-
-    if (action === "decrease") {
-      cart[index].quantity -= 1;
-    }
-
-    if (cart[index].quantity <= 0) {
-      cart.splice(index, 1);
-    }
-
-    saveCart();
-    updateCartCount();
-    renderCart();
-  }
-
-  if (removeButton) {
-    const index = Number(removeButton.dataset.index);
-
-    if (!Number.isInteger(index) || !cart[index]) return;
-
-    cart.splice(index, 1);
-
-    saveCart();
-    updateCartCount();
-    renderCart();
-  }
+    addToCart(
+        button.dataset.name,
+        button.dataset.price,
+        button.dataset.menuItemId
+    );
 });
 
-// 9. CHECKOUT BUTTON
-
-const checkoutButton = document.getElementById("checkoutBtn");
-
-if (checkoutButton) {
-  checkoutButton.addEventListener("click", () => {
-    if (cart.length > 0) {
-      window.location.href = "checkout.html";
+document.getElementById("checkoutBtn")?.addEventListener("click", () => {
+    if (cart.length) {
+        window.location.href = "checkout.html";
     }
-  });
-}
-
-// 10. INITIALIZE PAGE
+});
 
 updateCartCount();
 renderCart();
+renderCheckout();
 
-// ==========================================
-// FOODIE'S - CHECKOUT FUNCTIONALITY
-// ==========================================
+async function initializeAuthenticationNavigation() {
+    const login = document.querySelector(".nav-actions .login-btn");
 
-function renderCheckout() {
-  const checkoutItems = document.getElementById("checkoutItems");
+    if (!login) return;
 
-  // Only execute on checkout page
-  if (!checkoutItems) return;
+    try {
+        const [{ supabase }, { apiRequest }] = await Promise.all([
+            import("./supabase.js"),
+            import("./api.js")
+        ]);
 
-  const checkoutLayout = document.getElementById("checkoutLayout");
-  const checkoutEmpty = document.getElementById("checkoutEmpty");
+        const { data, error } = await supabase.auth.getSession();
 
-  if (cart.length === 0) {
-    checkoutLayout.hidden = true;
-    checkoutEmpty.hidden = false;
-    return;
-  }
+        if (error) throw error;
 
-  checkoutLayout.hidden = false;
-  checkoutEmpty.hidden = true;
+        if (!data.session) {
+            login.textContent = "Login";
+            login.href = "/templates/login.html";
+            return;
+        }
 
-  let subtotal = 0;
+        const { user } = await apiRequest("/api/auth/profile");
 
-  checkoutItems.innerHTML = "";
+        if (user?.role === "admin") {
+            login.textContent = "Admin panel";
+            login.href = "/admin/dashboard.html";
+        } else {
+            login.textContent = "My account";
+            login.href = "/templates/customer-dashboard.html";
+        }
 
-  cart.forEach((item) => {
-    const price = Number(item.price);
-    const quantity = Number(item.quantity);
+        if (document.getElementById("navLogoutBtn")) return;
 
-    subtotal += price * quantity;
+        const logout = makeElement("button", "cart-link", "Logout");
 
-    const product = document.createElement("div");
-    product.className = "checkout-product";
+        logout.id = "navLogoutBtn";
+        logout.type = "button";
+        logout.style.cursor = "pointer";
 
-    const info = document.createElement("div");
+        logout.addEventListener("click", async () => {
+            logout.disabled = true;
 
-    const name = document.createElement("div");
-    name.className = "checkout-product-name";
-    name.textContent = item.name;
+            try {
+                const { error } = await supabase.auth.signOut();
 
-    const quantityText = document.createElement("div");
-    quantityText.className = "checkout-product-quantity";
-    quantityText.textContent = "Quantity: " + quantity;
+                if (error) throw error;
 
-    info.append(name, quantityText);
+                window.location.assign("/templates/index.html");
 
-    const amount = document.createElement("div");
-    amount.className = "checkout-product-price";
-    amount.textContent = "₹" + (price * quantity).toFixed(2);
+            } catch (error) {
+                alert(error.message || "Unable to log out.");
+                logout.disabled = false;
+            }
+        });
 
-    product.append(info, amount);
-    checkoutItems.appendChild(product);
-  });
+        login.parentElement.appendChild(logout);
 
-  const deliveryFee = 40;
-  const grandTotal = subtotal + deliveryFee;
-
-  document.getElementById("checkoutSubtotal").textContent =
-    "₹" + subtotal.toFixed(2);
-
-  document.getElementById("checkoutDelivery").textContent =
-    "₹" + deliveryFee.toFixed(2);
-
-  document.getElementById("checkoutTotal").textContent =
-    "₹" + grandTotal.toFixed(2);
+    } catch (error) {
+        console.warn("Navbar authentication:", error.message);
+    }
 }
 
-// Initialize checkout page
-renderCheckout();
+initializeAuthenticationNavigation();

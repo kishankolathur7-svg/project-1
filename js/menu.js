@@ -1,196 +1,150 @@
-import { supabase } from "./supabase.js";
+import { apiRequest } from "./api.js";
 
-// ==========================================
-// FOODIE'S - CUSTOMER MENU (SUPABASE)
-// ==========================================
+const grid = document.getElementById("customerMenuGrid");
+const search = document.getElementById("customerMenuSearch");
+const filter = document.getElementById("customerCategoryFilter");
+const empty = document.getElementById("customerMenuEmpty");
+const count = document.getElementById("menuResultCount");
 
-// 1. GET PAGE ELEMENTS
+let foods = [];
 
-const customerMenuGrid = document.getElementById("customerMenuGrid");
-const customerMenuSearch = document.getElementById("customerMenuSearch");
-const customerCategoryFilter = document.getElementById(
-  "customerCategoryFilter",
-);
-const customerMenuEmpty = document.getElementById("customerMenuEmpty");
-const menuResultCount = document.getElementById("menuResultCount");
+function createElement(tag, className, text) {
+    const element = document.createElement(tag);
 
-let customerMenuItems = [];
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
 
-// 2. CREATE FOOD CARD
+    return element;
+}
 
-function createCustomerFoodCard(item) {
-  const card = document.createElement("article");
-  card.className = "customer-food-card";
+function createFoodCard(food) {
+    const card = createElement("article", "customer-food-card");
 
-  // Food image
-  if (item.image_url) {
-    const image = document.createElement("img");
+    const placeholder = () =>
+        createElement("div", "customer-food-placeholder", "🍽️");
 
-    image.className = "customer-food-image";
-    image.alt = item.name;
-    image.loading = "lazy";
-    image.src = item.image_url;
+    if (food.image_url) {
+        const image = createElement("img", "customer-food-image");
 
-    image.addEventListener("error", () => {
-      const placeholder = document.createElement("div");
-      placeholder.className = "customer-food-placeholder";
-      placeholder.textContent = "🍽️";
-      image.replaceWith(placeholder);
+        image.src = food.image_url;
+        image.alt = food.name;
+        image.loading = "lazy";
+
+        image.addEventListener("error", () => {
+            image.replaceWith(placeholder());
+        }, { once: true });
+
+        card.appendChild(image);
+    } else {
+        card.appendChild(placeholder());
+    }
+
+    const info = createElement("div", "customer-food-info");
+
+    const details = createElement("a", "", food.name);
+
+    details.href =
+        `food-details.html?id=${encodeURIComponent(food.id)}`;
+
+    const heading = document.createElement("h3");
+    heading.appendChild(details);
+
+    const bottom = createElement("div", "customer-food-bottom");
+
+    const price = createElement(
+        "strong",
+        "customer-food-price",
+        "₹" + Number(food.price).toFixed(2)
+    );
+
+    const button = createElement(
+        "button",
+        "customer-add-btn add-btn",
+        "+ Add"
+    );
+
+    button.type = "button";
+    button.dataset.menuItemId = food.id;
+    button.dataset.name = food.name;
+    button.dataset.price = food.price;
+
+    bottom.append(price, button);
+
+    info.append(
+        createElement(
+            "span",
+            "customer-food-category",
+            food.category || "Special"
+        ),
+        heading,
+        createElement(
+            "p",
+            "customer-food-description",
+            food.description || "Freshly prepared."
+        ),
+        bottom
+    );
+
+    card.appendChild(info);
+
+    return card;
+}
+
+function populateCategories() {
+    if (!filter) return;
+
+    const categories = [...new Set(
+        foods.map((food) => food.category).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b));
+
+    filter.replaceChildren(
+        new Option("All categories", "all"),
+        ...categories.map((category) => new Option(category, category))
+    );
+
+    const requested =
+        new URLSearchParams(location.search).get("category");
+
+    if (requested) {
+        const normalized = requested
+            .replaceAll("-", " ")
+            .toLowerCase();
+
+        const match = categories.find(
+            (category) => category.toLowerCase() === normalized
+        );
+
+        if (match) filter.value = match;
+    }
+}
+
+function renderMenu() {
+    const keyword = search?.value.trim().toLowerCase() || "";
+    const category = filter?.value || "all";
+
+    const results = foods.filter((food) => {
+        const searchable = [
+            food.name,
+            food.description,
+            food.category
+        ].join(" ").toLowerCase();
+
+        return searchable.includes(keyword) && (
+            category === "all" ||
+            food.category === category
+        );
     });
 
-    card.appendChild(image);
-  } else {
-    const placeholder = document.createElement("div");
-    placeholder.className = "customer-food-placeholder";
-    placeholder.textContent = "🍽️";
-    card.appendChild(placeholder);
-  }
+    grid.replaceChildren(
+        ...results.map(createFoodCard)
+    );
 
-  // Food details
-  const info = document.createElement("div");
-  info.className = "customer-food-info";
-
-  const category = document.createElement("span");
-  category.className = "customer-food-category";
-  category.textContent = item.category || "Special";
-
-  const name = document.createElement("h3");
-  name.textContent = item.name;
-
-  const description = document.createElement("p");
-  description.className = "customer-food-description";
-  description.textContent = item.description || "Freshly prepared with love.";
-
-  const bottom = document.createElement("div");
-  bottom.className = "customer-food-bottom";
-
-  const price = document.createElement("strong");
-  price.className = "customer-food-price";
-  price.textContent = "₹" + Number(item.price).toFixed(2);
-
-  // Add to cart button
-  const addButton = document.createElement("button");
-
-  addButton.type = "button";
-  addButton.className = "customer-add-btn add-btn";
-  addButton.textContent = "+ Add";
-
-  // IMPORTANT: Store the real Supabase database ID
-  addButton.dataset.menuItemId = item.id;
-  addButton.dataset.name = item.name;
-  addButton.dataset.price = item.price;
-
-  bottom.append(price, addButton);
-  info.append(category, name, description, bottom);
-  card.appendChild(info);
-
-  return card;
-}
-
-// 3. DISPLAY MENU
-
-function displayCustomerMenu() {
-  if (!customerMenuGrid) return;
-
-  const searchText = customerMenuSearch?.value.trim().toLowerCase() || "";
-
-  const selectedCategory = customerCategoryFilter?.value || "all";
-
-  const filteredItems = customerMenuItems.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(searchText) ||
-      (item.description || "").toLowerCase().includes(searchText);
-
-    const matchesCategory =
-      selectedCategory.toLowerCase() === "all" ||
-      (item.category || "").toLowerCase() === selectedCategory.toLowerCase();
-
-    return matchesSearch && matchesCategory;
-  });
-
-  customerMenuGrid.replaceChildren();
-
-  if (menuResultCount) {
-    menuResultCount.textContent =
-      filteredItems.length +
-      (filteredItems.length === 1 ? " dish available" : " dishes available");
-  }
-
-  if (filteredItems.length === 0) {
-    if (customerMenuEmpty) {
-      customerMenuEmpty.hidden = false;
+    if (count) {
+        count.textContent =
+            `${results.length} dish${results.length === 1 ? "" : "es"}`;
     }
-    return;
-  }
 
-  if (customerMenuEmpty) {
-    customerMenuEmpty.hidden = true;
-  }
-
-  filteredItems.forEach((item) => {
-    customerMenuGrid.appendChild(createCustomerFoodCard(item));
-  });
+    if (empty) {
+        empty.hidden = results.length !== 0;
+    }
 }
-
-// 4. LOAD MENU FROM SUPABASE
-
-async function loadCustomerMenu() {
-  if (!customerMenuGrid) {
-    console.error("Customer menu grid was not found.");
-    return;
-  }
-
-  customerMenuGrid.innerHTML = "<p>Loading delicious dishes...</p>";
-
-  const { data, error } = await supabase
-    .from("menu_items")
-    .select("id, name, description, price, category, image_url, available")
-    .eq("available", true)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("Supabase menu error:", error);
-
-    customerMenuGrid.innerHTML =
-      "<p>Unable to load the menu. Please refresh the page.</p>";
-
-    return;
-  }
-
-  customerMenuItems = data || [];
-
-  displayCustomerMenu();
-}
-
-// 5. SEARCH FOOD
-
-customerMenuSearch?.addEventListener("input", displayCustomerMenu);
-
-// 6. FILTER FOOD CATEGORY
-
-customerCategoryFilter?.addEventListener("change", displayCustomerMenu);
-
-// 7. READ CATEGORY FROM HOMEPAGE LINK
-
-const categoryAliases = {
-  starters: "Starters",
-  "main-course": "Main Course",
-  biryani: "Biryani",
-  desserts: "Desserts",
-};
-
-const requestedCategory = new URLSearchParams(window.location.search).get(
-  "category",
-);
-
-if (
-  requestedCategory &&
-  categoryAliases[requestedCategory] &&
-  customerCategoryFilter
-) {
-  customerCategoryFilter.value = categoryAliases[requestedCategory];
-}
-
-// 8. INITIALIZE MENU
-
-loadCustomerMenu();

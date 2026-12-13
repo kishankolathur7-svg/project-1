@@ -1,3 +1,4 @@
+import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
 
 // ==========================================
@@ -51,19 +52,14 @@ async function verifyAdmin() {
     return false;
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || !profile || profile.role !== "admin") {
+  try {
+    await apiRequest("/api/admin/verify");
+    return true;
+  } catch {
     alert("Access denied. Administrator account required.");
     window.location.href = "../templates/index.html";
     return false;
   }
-
-  return true;
 }
 
 // 3. LOAD ORDERS
@@ -78,42 +74,15 @@ async function loadOrders() {
     `;
 
   if (ordersMessage) {
-    ordersMessage.textContent = "Fetching orders from Supabase...";
+    ordersMessage.textContent = "Fetching orders from database...";
   }
 
-  const { data, error } = await supabase
-    .from("orders")
-    .select(
-      `
-            id,
-            order_number,
-            customer_id,
-            customer_name,
-            customer_phone,
-            delivery_address,
-            city,
-            pincode,
-            delivery_instructions,
-            subtotal,
-            delivery_fee,
-            total,
-            payment_method,
-            payment_status,
-            status,
-            created_at,
-            order_items (
-                id,
-                menu_item_id,
-                item_name,
-                quantity,
-                unit_price,
-                line_total
-            )
-        `,
-    )
-    .order("created_at", { ascending: false });
-
-  if (error) {
+  try {
+    const result = await apiRequest("/api/admin/orders");
+    orders = result?.orders || [];
+    updateStatistics();
+    displayOrders();
+  } catch (error) {
     console.error("Orders loading error:", error);
 
     ordersTableBody.innerHTML = `
@@ -125,14 +94,7 @@ async function loadOrders() {
     if (ordersMessage) {
       ordersMessage.textContent = error.message;
     }
-
-    return;
   }
-
-  orders = data || [];
-
-  updateStatistics();
-  displayOrders();
 }
 
 // 4. UPDATE STATISTICS
@@ -140,14 +102,18 @@ async function loadOrders() {
 function updateStatistics() {
   const total = orders.length;
 
-  const newOrders = orders.filter((order) => order.status === "Placed").length;
-
-  const preparing = orders.filter(
-    (order) => order.status === "Preparing",
+  const newOrders = orders.filter((order) =>
+    ["pending", "placed"].includes(String(order.status || "").toLowerCase()),
   ).length;
 
-  const completed = orders.filter(
-    (order) => order.status === "Delivered" || order.status === "Completed",
+  const preparing = orders.filter(
+    (order) => String(order.status || "").toLowerCase() === "preparing",
+  ).length;
+
+  const completed = orders.filter((order) =>
+    ["delivered", "completed"].includes(
+      String(order.status || "").toLowerCase(),
+    ),
   ).length;
 
   totalOrdersElement.textContent = total;
@@ -172,10 +138,13 @@ function displayOrders() {
       (order.customer_phone || "").includes(searchText);
 
     const matchesStatus =
-      selectedStatus === "all" || order.status === selectedStatus;
+      selectedStatus === "all" ||
+      String(order.status || "").toLowerCase() === selectedStatus.toLowerCase();
 
     const matchesPayment =
-      selectedPayment === "all" || order.payment_status === selectedPayment;
+      selectedPayment === "all" ||
+      String(order.payment_status || "").toLowerCase() ===
+        selectedPayment.toLowerCase();
 
     return matchesSearch && matchesStatus && matchesPayment;
   });
@@ -359,7 +328,8 @@ function openOrderDetails(orderId) {
     const option = document.createElement("option");
     option.value = status;
     option.textContent = status;
-    option.selected = order.status === status;
+    option.selected =
+      String(order.status || "").toLowerCase() === status.toLowerCase();
     statusSelect.appendChild(option);
   });
 
@@ -378,7 +348,8 @@ function openOrderDetails(orderId) {
     const option = document.createElement("option");
     option.value = status;
     option.textContent = status;
-    option.selected = order.payment_status === status;
+    option.selected =
+      String(order.payment_status || "").toLowerCase() === status.toLowerCase();
     paymentSelect.appendChild(option);
   });
 
@@ -436,28 +407,30 @@ async function updateOrder(event) {
   button.disabled = true;
   button.textContent = "Saving...";
 
-  const { error } = await supabase
-    .from("orders")
-    .update({
-      status: newStatus,
-      payment_status: newPaymentStatus,
-    })
-    .eq("id", selectedOrder.id);
+  try {
+    await apiRequest(
+      `/api/orders/${encodeURIComponent(selectedOrder.id)}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: newStatus,
+          payment_status: newPaymentStatus,
+        }),
+      }
+    );
 
-  if (error) {
+    alert("Order updated successfully!");
+
+    orderModal.classList.remove("active");
+
+    await loadOrders();
+  } catch (error) {
     console.error("Order update error:", error);
     alert("Unable to update order: " + error.message);
 
     button.disabled = false;
     button.textContent = "Save Changes";
-    return;
   }
-
-  alert("Order updated successfully!");
-
-  orderModal.classList.remove("active");
-
-  await loadOrders();
 }
 
 // 10. EVENT LISTENERS

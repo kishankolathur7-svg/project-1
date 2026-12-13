@@ -3,10 +3,100 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="refresh" content="0; url=../../templates/login.html">
-    <title>Login | Foodie's</title>
+    <title>Log in | Foodie's</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: #f8f5ef;
+            color: #28231f;
+            font-family: "DM Sans", Arial, sans-serif;
+        }
+
+        main {
+            width: min(100%, 420px);
+            padding: clamp(24px, 5vw, 40px);
+            background: white;
+            border: 1px solid #e8e1d8;
+            border-radius: 24px;
+        }
+
+        .brand, h1 {
+            font-family: "Playfair Display", Georgia, serif;
+        }
+
+        .brand {
+            color: #28231f;
+            font-size: 26px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        h1 { margin: 24px 0 8px; }
+        p { line-height: 1.5; }
+        label { display: block; margin: 16px 0 6px; font-weight: 600; }
+
+        input, button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            font: inherit;
+        }
+
+        input { border: 1px solid #bcb4aa; }
+
+        button {
+            margin-top: 20px;
+            border: 0;
+            background: #ad431e;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled { opacity: 0.7; cursor: wait; }
+        a { color: #963810; }
+        #loginMessage { min-height: 1.5em; }
+    </style>
 </head>
 <body>
-    <p><a href="../../templates/login.html">Log in to Foodie's</a></p>
+    <main>
+        <a class="brand" href="index.html">Foodie’s.</a>
+        <h1>Log in</h1>
+        <p>Sign in to your Foodie’s account.</p>
+
+        <form id="loginForm" method="post">
+            <label for="email">Email address</label>
+            <input
+                id="email"
+                type="email"
+                autocomplete="username"
+                placeholder="Enter your email address"
+                required
+            >
+
+            <label for="password">Password</label>
+            <input
+                id="password"
+                type="password"
+                autocomplete="current-password"
+                required
+            >
+
+            <button id="loginButton" type="submit">Log in</button>
+            <p id="loginMessage" role="status" aria-live="polite"></p>
+        </form>
+
+        <p>New to Foodie’s? <a href="register.html">Create a customer account</a></p>
+        <a href="index.html">Back to homepage</a>
+    </main>
+
+    <script type="module" src="../js/login.js"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 
+import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
 
 // ==========================================
@@ -22,19 +23,14 @@ async function verifyAdmin() {
         return false;
     }
 
-    const { data: profile, error } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", authData.user.id)
-        .single();
-
-    if (error || profile?.role !== "admin") {
+    try {
+        await apiRequest("/api/admin/verify");
+        return true;
+    } catch {
         await supabase.auth.signOut();
         window.location.replace("../templates/login.html");
         return false;
     }
-
-    return true;
 }
 
 // 2. FETCH CUSTOMERS
@@ -42,18 +38,14 @@ async function verifyAdmin() {
 async function loadCustomers() {
     message.textContent = "Loading customer records...";
 
-    const { data, error } = await supabase
-        .from("customers")
-        .select("id, full_name, phone, email, address, city, pincode, created_at")
-        .order("created_at", { ascending: false });
-
-    if (error) {
+    try {
+        const result = await apiRequest("/api/admin/customers");
+        customers = result?.customers || [];
+    } catch (error) {
         console.error("Customer loading error:", error);
         message.textContent = "Unable to load customers: " + error.message;
         return;
     }
-
-    customers = data || [];
 
     document.getElementById("totalCustomers").textContent =
         customers.length;

@@ -1,166 +1,78 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8">
 
-    <title>Admin Login | Foodie's</title>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <title>Customer Login | Foodie's</title>
 
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="../css/login.css">
+</head>
+<body>
+    <main class="auth-layout">
+        <section class="login-card">
+            <a class="logo" href="index.html">
+                Foodie's<span>.</span>
+            </a>
 
-    <link rel="stylesheet" href="../css/style.css" />
+            <h1>Welcome back</h1>
 
-    <style>
-      body {
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: #f8f5ef;
-        font-family: "DM Sans", sans-serif;
-        padding: 24px;
-      }
+            <p class="subtitle">
+                Sign in to order your favourite food and
+                manage your reservations.
+            </p>
 
-      .login-card {
-        background: white;
-        width: 100%;
-        max-width: 430px;
-        padding: 42px;
-        border-radius: 18px;
-        box-shadow: 0 15px 50px rgba(40, 35, 31, 0.08);
-      }
+            <form id="loginForm" data-role="customer" method="post">
+                <div class="form-group">
+                    <label for="email">Email address</label>
 
-      .logo {
-        display: block;
-        text-align: center;
-        font:
-          800 36px "Playfair Display",
-          serif;
-        color: #28231f;
-        text-decoration: none;
-      }
+                    <input type="email"
+                           id="email"
+                           autocomplete="username"
+                           placeholder="Enter your email"
+                           required>
+                </div>
 
-      .logo span {
-        color: #d95d32;
-      }
+                <div class="form-group">
+                    <label for="password">Password</label>
 
-      h1 {
-        text-align: center;
-        margin: 28px 0 8px;
-        font:
-          700 28px "Playfair Display",
-          serif;
-        color: #28231f;
-      }
+                    <input type="password"
+                           id="password"
+                           autocomplete="current-password"
+                           placeholder="Enter your password"
+                           required>
+                </div>
 
-      .subtitle {
-        text-align: center;
-        color: #817970;
-        margin-bottom: 28px;
-      }
+                <button type="submit"
+                        id="loginButton"
+                        class="primary-button">
+                    Customer login
+                </button>
 
-      .form-group {
-        margin-bottom: 20px;
-      }
+                <p id="loginMessage"
+                   class="message"
+                   role="status"
+                   aria-live="polite"></p>
+            </form>
 
-      label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 600;
-      }
+            <div class="links">
+                <a href="register.html" class="secondary-button">
+                    Register as customer
+                </a>
 
-      input {
-        width: 100%;
-        padding: 14px;
-        border: 1px solid #e5dfd7;
-        border-radius: 9px;
-        font: inherit;
-      }
+                <a href="../admin/login.html">
+                    Restaurant administrator? Admin login
+                </a>
 
-      input:focus {
-        outline: 2px solid #d95d32;
-        border-color: transparent;
-      }
-
-      button {
-        width: 100%;
-        padding: 15px;
-        background: #d95d32;
-        color: white;
-        border: none;
-        border-radius: 9px;
-        font:
-          700 16px "DM Sans",
-          sans-serif;
-        cursor: pointer;
-      }
-
-      button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-
-      #loginMessage {
-        margin-top: 18px;
-        text-align: center;
-        color: #c0392b;
-        overflow-wrap: anywhere;
-      }
-
-      .back-link {
-        display: block;
-        text-align: center;
-        margin-top: 24px;
-        color: #817970;
-        text-decoration: none;
-      }
-    </style>
-  </head>
-
-  <body>
-    <main class="login-card">
-      <a href="index.html" class="logo"> Foodie's<span>.</span> </a>
-
-      <h1>Admin Login</h1>
-
-      <p class="subtitle">Sign in to manage your restaurant.</p>
-
-      <form id="loginForm">
-        <div class="form-group">
-          <label for="email">Email Address</label>
-          <input
-            type="email"
-            id="email"
-            placeholder="Enter administrator email"
-            autocomplete="username"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input
-            type="password"
-            id="password"
-            placeholder="Enter password"
-            autocomplete="current-password"
-            required
-          />
-        </div>
-
-        <button type="submit" id="loginButton">Login</button>
-
-        <p id="loginMessage" role="alert"></p>
-      </form>
-
-      <a href="index.html" class="back-link"> ← Back to website </a>
+                <a href="index.html">
+                    Back to homepage
+                </a>
+            </div>
+        </section>
     </main>
 
     <script type="module" src="../js/login.js"></script>
-  </body>
+</body>
 </html>
