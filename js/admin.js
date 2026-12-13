@@ -1,3 +1,4 @@
+import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
 
 // ==========================================
@@ -48,29 +49,28 @@ async function verifyAdmin() {
 
   currentUser = authData.user;
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role, full_name")
-    .eq("id", currentUser.id)
-    .single();
-
-  if (profileError || !profile || profile.role !== "admin") {
+  try {
+    const verifyRes = await apiRequest("/api/admin/verify");
+    if (!verifyRes?.success) {
+      throw new Error("Administrator access required.");
+    }
+    const nameElement = document.querySelector(".admin-profile strong");
+    if (nameElement) {
+      nameElement.textContent =
+        currentUser.user_metadata?.full_name ||
+        currentUser.user_metadata?.name ||
+        "Administrator";
+    }
+    showMessage("Connected securely to Foodie's backend.");
+    return true;
+  } catch {
     await supabase.auth.signOut();
     window.location.replace("../templates/login.html");
     return false;
   }
-
-  const nameElement = document.querySelector(".admin-profile strong");
-
-  if (nameElement) {
-    nameElement.textContent = profile.full_name || "Administrator";
-  }
-
-  showMessage("Connected securely to Supabase.");
-  return true;
 }
 
-// 4. FETCH ORDERS FROM SUPABASE
+// 4. FETCH ORDERS FROM BACKEND API
 
 async function fetchOrders() {
   showMessage("Loading orders...");
@@ -80,64 +80,14 @@ async function fetchOrders() {
   }
 
   try {
-    const { data: orders, error: orderError } = await supabase
-      .from("orders")
-      .select(
-        `
-                id,
-                order_number,
-                customer_name,
-                customer_phone,
-                delivery_address,
-                city,
-                pincode,
-                subtotal,
-                delivery_fee,
-                total,
-                payment_method,
-                payment_status,
-                status,
-                created_at
-            `,
-      )
-      .order("created_at", { ascending: false });
-
-    if (orderError) throw orderError;
-
-    const orderIds = (orders || []).map((order) => order.id);
-
-    let orderItems = [];
-
-    if (orderIds.length > 0) {
-      const { data: items, error: itemsError } = await supabase
-        .from("order_items")
-        .select(
-          `
-                    id,
-                    order_id,
-                    item_name,
-                    quantity,
-                    unit_price,
-                    line_total
-                `,
-        )
-        .in("order_id", orderIds);
-
-      if (itemsError) throw itemsError;
-
-      orderItems = items || [];
-    }
-
-    allOrders = (orders || []).map((order) => ({
-      ...order,
-      items: orderItems.filter((item) => item.order_id === order.id),
-    }));
+    const result = await apiRequest("/api/admin/orders");
+    allOrders = result?.orders || [];
 
     updateStatistics();
     displayOrders();
 
     showMessage(
-      `Successfully loaded ${allOrders.length} orders from Supabase.`,
+      `Successfully loaded ${allOrders.length} orders from database.`,
     );
   } catch (error) {
     console.error("Unable to load orders:", error);
@@ -164,17 +114,21 @@ function updateStatistics() {
   const totalOrders = allOrders.length;
 
   const totalRevenue = allOrders.reduce((total, order) => {
-    if (order.status === "Cancelled") return total;
+    if (String(order.status || "").toLowerCase() === "cancelled") return total;
 
     return total + Number(order.total || 0);
   }, 0);
 
   const pendingOrders = allOrders.filter((order) =>
-    ["Placed", "Preparing", "Ready"].includes(order.status),
+    ["pending", "placed", "confirmed", "preparing", "ready"].includes(
+      String(order.status || "").toLowerCase(),
+    ),
   ).length;
 
-  const completedOrders = allOrders.filter(
-    (order) => order.status === "Completed",
+  const completedOrders = allOrders.filter((order) =>
+    ["completed", "delivered"].includes(
+      String(order.status || "").toLowerCase(),
+    ),
   ).length;
 
   document.getElementById("totalOrders").textContent = totalOrders;
@@ -220,7 +174,8 @@ function displayOrders() {
       customerPhone.includes(searchText);
 
     const matchesStatus =
-      selectedStatus === "all" || order.status === selectedStatus;
+      selectedStatus === "all" ||
+      String(order.status || "").toLowerCase() === selectedStatus.toLowerCase();
 
     return matchesSearch && matchesStatus;
   });
@@ -298,7 +253,8 @@ function displayOrders() {
 
       option.value = statusOption;
       option.textContent = statusOption;
-      option.selected = statusOption === status;
+      option.selected =
+        statusOption.toLowerCase() === String(status || "").toLowerCase();
 
       select.appendChild(option);
     });
@@ -330,19 +286,18 @@ async function updateOrderStatus(orderId, select) {
   select.disabled = true;
 
   try {
-    const { data, error } = await supabase
-      .from("orders")
-      .update({ status: newStatus })
-      .eq("id", orderId)
-      .select("id, status")
-      .single();
-
-    if (error) throw error;
+    const result = await apiRequest(
+      `/api/orders/${encodeURIComponent(orderId)}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status: newStatus }),
+      }
+    );
 
     const order = allOrders.find((item) => item.id === orderId);
 
-    if (order) {
-      order.status = data.status;
+    if (order && result?.order) {
+      order.status = result.order.status;
     }
 
     updateStatistics();

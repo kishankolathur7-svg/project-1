@@ -1,4 +1,4 @@
-import { supabase } from "./supabase.js";
+import { apiRequest } from "./api.js";
 
 const featuredGrid = document.getElementById("featuredFoodGrid");
 
@@ -21,31 +21,21 @@ async function loadFeaturedMenu() {
 
   featuredGrid.innerHTML = "<p>Loading delicious dishes...</p>";
 
-  const { data, error } = await supabase
-    .from("menu_items")
-    .select("id, name, description, price, category, image_url")
-    .eq("available", true)
-    .order("created_at", { ascending: false })
-    .limit(6);
+  try {
+    const result = await apiRequest("/api/menu/", { auth: false });
+    const data = (result?.foods || []).slice(0, 6);
 
-  if (error) {
-    console.error("Homepage menu error:", error);
-    featuredGrid.innerHTML =
-      "<p>Unable to load dishes. Please try again later.</p>";
-    return;
-  }
+    if (data.length === 0) {
+      featuredGrid.innerHTML = "<p>No dishes available right now.</p>";
+      return;
+    }
 
-  if (!data || data.length === 0) {
-    featuredGrid.innerHTML = "<p>No dishes available right now.</p>";
-    return;
-  }
+    featuredGrid.innerHTML = data
+      .map((dish) => {
+        const image =
+          dish.image_url || "https://placehold.co/600x400?text=Foodies";
 
-  featuredGrid.innerHTML = data
-    .map((dish) => {
-      const image =
-        dish.image_url || "https://placehold.co/600x400?text=Foodies";
-
-      return `
+        return `
             <article class="food-card">
                 <img
                     src="${escapeHTML(image)}"
@@ -79,8 +69,13 @@ async function loadFeaturedMenu() {
                 </div>
             </article>
         `;
-    })
-    .join("");
+      })
+      .join("");
+  } catch (error) {
+    console.error("Homepage menu error:", error);
+    featuredGrid.innerHTML =
+      "<p>Unable to load dishes. Please try again later.</p>";
+  }
 }
 
 loadFeaturedMenu();

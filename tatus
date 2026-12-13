@@ -1,0 +1,15 @@
+backend/app.py:7: trailing whitespace.
+[32m+[m[41m    [m
+backend/app.py:8: trailing whitespace.
+[32m+[m[41m    [m
+backend/config.py:16: trailing whitespace.
+[32m+[m[41m    [m
+backend/routes/order_routes.py:272: new blank line at EOF.
+backend/routes/payment_routes.py:286: new blank line at EOF.
+backend/services/menu_service.py:249: trailing whitespace.
+[32m+[m[41m    [m
+backend/services/menu_service.py:249: new blank line at EOF.
+backend/services/payment_service.py:81: trailing whitespace.
+[32m+[m[41m    [m
+backend/services/payment_service.py:156: trailing whitespace.
+[32m+[m[41m    [m

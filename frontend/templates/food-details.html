@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dish Details | Foodie's</title>
+</head>
+<body>
+    <p><a id="destination" href="../../templates/food-details.html">View dish details</a></p>
+
+    <script>
+        const link = document.getElementById("destination");
+        const target = new URL(link.href);
+        target.search = window.location.search;
+        target.hash = window.location.hash;
+        link.href = target.href;
+        window.location.replace(target.href);
+    </script>
+</body>
+</html>

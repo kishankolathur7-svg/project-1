@@ -4,7 +4,7 @@ const loginForm = document.getElementById("loginForm");
 const loginMessage = document.getElementById("loginMessage");
 const loginButton = document.getElementById("loginButton");
 
-loginForm.addEventListener("submit", async (event) => {
+loginForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const email = document.getElementById("email").value.trim();
@@ -15,7 +15,7 @@ loginForm.addEventListener("submit", async (event) => {
   loginButton.textContent = "Signing in...";
 
   try {
-    // Authenticate with Supabase
+    // Authenticate administrator or customer
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -23,23 +23,35 @@ loginForm.addEventListener("submit", async (event) => {
 
     if (error) throw error;
 
-    // Verify administrator role
+    // Retrieve the user's role
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role, full_name")
       .eq("id", data.user.id)
       .single();
 
-    if (profileError) throw profileError;
-
-    if (profile.role !== "admin") {
+    if (profileError) {
       await supabase.auth.signOut();
-      throw new Error("Access denied. This account is not an administrator.");
+      throw new Error("Unable to retrieve your account details.");
     }
 
-    loginMessage.textContent = "Login successful. Opening dashboard...";
+    // Redirect according to account role
+    if (profile.role === "admin") {
+      loginMessage.textContent =
+        "Administrator login successful. Opening dashboard...";
 
-    window.location.href = "../admin/dashboard.html";
+      window.location.href = "../admin/dashboard.html";
+    } else if (profile.role === "customer") {
+      loginMessage.textContent =
+        "Customer login successful. Opening Foodie's...";
+
+      window.location.href = "index.html";
+    } else {
+      await supabase.auth.signOut();
+      throw new Error(
+        "Your account role is not recognized. Please contact support.",
+      );
+    }
   } catch (error) {
     console.error("Login error:", error);
     loginMessage.textContent = error.message || "Unable to sign in.";

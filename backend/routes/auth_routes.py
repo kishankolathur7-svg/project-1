@@ -68,9 +68,10 @@ def register():
 
         data = get_json_data()
 
-        name = data.get("name")
+        name = data.get("name") or data.get("full_name")
         email = data.get("email")
         password = data.get("password")
+        phone = data.get("phone")
 
         if not all(
             isinstance(value, str)
@@ -80,7 +81,20 @@ def register():
                 "Name, email and password are required."
             )
 
-        register_user(name, email, password)
+        response = register_user(name, email, password)
+
+        if getattr(response, "user", None):
+            try:
+                from backend.models import user as user_model
+                user_model.get_or_create_customer_for_user(
+                    response.user.id,
+                    full_name=name.strip(),
+                    email=email.strip(),
+                    phone=phone.strip() if isinstance(phone, str) and phone.strip() else None,
+                    role="customer",
+                )
+            except Exception:
+                current_app.logger.exception("Customer profile sync failed after registration")
 
         return jsonify({
             "success": True,
@@ -142,6 +156,28 @@ def login():
                 "message": "Login failed."
             }), 401
 
+        role = (response.user.app_metadata or {}).get("role", "customer")
+        full_name = (
+            (response.user.user_metadata or {}).get("name")
+            or (response.user.user_metadata or {}).get("full_name")
+        )
+        phone = (response.user.user_metadata or {}).get("phone")
+
+        try:
+            from backend.models import user as user_model
+            profile = user_model.get_profile_by_id(response.user.id)
+            if profile and profile.get("role"):
+                role = profile["role"]
+            user_model.get_or_create_customer_for_user(
+                response.user.id,
+                full_name=full_name,
+                email=response.user.email,
+                phone=phone,
+                role=role,
+            )
+        except Exception:
+            current_app.logger.exception("Customer profile sync failed during login")
+
         return jsonify({
             "success": True,
             "message": "Login successful.",
@@ -149,9 +185,8 @@ def login():
             "user": {
                 "id": response.user.id,
                 "email": response.user.email,
-                "name": (
-                    response.user.user_metadata or {}
-                ).get("name")
+                "name": full_name,
+                "role": role
             },
 
             "access_token": (
@@ -203,21 +238,44 @@ def profile():
         if not user:
             raise PermissionError("Invalid user.")
 
+        user_meta = user.user_metadata or {}
+        app_meta = user.app_metadata or {}
+        full_name = user_meta.get("full_name") or user_meta.get("name")
+        role = app_meta.get("role", "customer")
+        customer = None
+
+        try:
+            from backend.models import user as user_model
+            db_profile = user_model.get_profile_by_id(user.id)
+            if db_profile:
+                role = db_profile.get("role") or role
+                full_name = full_name or db_profile.get("full_name")
+            customer = user_model.get_or_create_customer_for_user(
+                user.id,
+                full_name=full_name,
+                email=user.email,
+                phone=user_meta.get("phone"),
+                role=role,
+            )
+        except Exception:
+            current_app.logger.exception("Customer lookup failed on profile fetch")
+
         return jsonify({
             "success": True,
 
             "user": {
                 "id": user.id,
                 "email": user.email,
-
-                "name": (
-                    user.user_metadata or {}
-                ).get("name"),
-
-                "role": (
-                    user.app_metadata or {}
-                ).get("role", "customer")
-            }
+                "name": (customer or {}).get("full_name") or full_name,
+                "full_name": (customer or {}).get("full_name") or full_name,
+                "role": role,
+                "customer_id": (customer or {}).get("id"),
+                "phone": (customer or {}).get("phone") or user_meta.get("phone"),
+                "address": (customer or {}).get("address"),
+                "city": (customer or {}).get("city"),
+                "pincode": (customer or {}).get("pincode"),
+            },
+            "customer": customer
 
         }), 200
 
@@ -231,6 +289,83 @@ def profile():
     except Exception:
 
         current_app.logger.exception("Profile error")
+
+        return jsonify({
+            "success": False,
+            "message": "Internal server error."
+        }), 500
+
+
+# 3b. Update authenticated customer profile
+@auth_bp.route("/profile", methods=["PUT", "PATCH"])
+def update_profile():
+
+    try:
+
+        access_token = get_access_token()
+
+        response = get_user(access_token)
+
+        user = response.user
+
+        if not user:
+            raise PermissionError("Invalid user.")
+
+        data = get_json_data()
+
+        full_name = data.get("full_name") or data.get("name")
+        phone = data.get("phone")
+        address = data.get("address", "")
+        city = data.get("city", "")
+        pincode = data.get("pincode", "")
+
+        if not isinstance(full_name, str) or not full_name.strip():
+            raise ValueError("Full name is required.")
+
+        if not isinstance(phone, str) or not phone.strip():
+            raise ValueError("Phone number is required.")
+
+        from backend.models import user as user_model
+        user_model.get_or_create_customer_for_user(
+            user.id,
+            full_name=full_name.strip(),
+            email=user.email,
+            phone=phone.strip(),
+        )
+        updated_customer = user_model.update_customer_by_user_id(
+            user.id,
+            {
+                "full_name": full_name.strip(),
+                "phone": phone.strip(),
+                "address": address.strip() if isinstance(address, str) else "",
+                "city": city.strip() if isinstance(city, str) else "",
+                "pincode": pincode.strip() if isinstance(pincode, str) else "",
+            }
+        )
+
+        return jsonify({
+            "success": True,
+            "message": "Profile updated successfully.",
+            "customer": updated_customer
+        }), 200
+
+    except ValueError as error:
+
+        return jsonify({
+            "success": False,
+            "message": str(error)
+        }), 400
+
+    except (PermissionError, AuthApiError):
+
+        return jsonify({
+            "success": False,
+            "message": "Unauthorized access."
+        }), 401
+
+    except Exception:
+
+        current_app.logger.exception("Profile update error")
 
         return jsonify({
             "success": False,

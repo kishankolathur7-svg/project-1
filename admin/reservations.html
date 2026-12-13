@@ -3,12 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <title>Foodie's | Reservations</title>
+    <title>Foodie's | Reservation Management</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
       rel="stylesheet"
@@ -19,44 +17,47 @@
     <style>
       .reservation-stats {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 20px;
-        margin-bottom: 30px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 25px;
       }
 
       .reservation-stat,
       .reservations-panel {
-        background: white;
+        background: #fff;
         border-radius: 16px;
-        padding: 25px;
+        padding: 23px;
       }
 
       .reservation-stat span {
         color: #817970;
+        font-size: 14px;
       }
-
       .reservation-stat h2 {
-        font-size: 32px;
-        margin: 12px 0 0;
+        font-size: 30px;
+        margin: 10px 0 0;
       }
 
       .reservation-filters {
         display: flex;
-        gap: 15px;
-        margin: 25px 0;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 24px 0;
       }
 
       .reservation-filters input,
       .reservation-filters select {
-        padding: 13px;
+        min-height: 44px;
+        padding: 10px 13px;
         border: 1px solid #e5dfd7;
         border-radius: 9px;
         font: inherit;
+        background: white;
       }
 
-      .reservation-filters input {
+      .reservation-filters input[type="search"] {
         flex: 1;
-        min-width: 0;
+        min-width: 190px;
       }
 
       .reservation-table-wrapper {
@@ -65,22 +66,24 @@
 
       .reservation-table {
         width: 100%;
-        min-width: 950px;
+        min-width: 1150px;
         border-collapse: collapse;
       }
 
       .reservation-table th,
       .reservation-table td {
-        padding: 15px;
+        padding: 15px 12px;
         text-align: left;
         border-bottom: 1px solid #eee9e2;
+        vertical-align: middle;
       }
 
       .reservation-table th {
         background: #faf8f5;
         color: #817970;
-        font-size: 12px;
-        letter-spacing: 1px;
+        font-size: 11px;
+        letter-spacing: 0.8px;
+        white-space: nowrap;
       }
 
       .reservation-table td small {
@@ -89,8 +92,67 @@
         margin-top: 5px;
       }
 
+      .reservation-id {
+        font-size: 11px;
+        color: #817970;
+        word-break: break-all;
+      }
+
+      .reservation-status {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 30px;
+        background: #f1eee9;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .status-pending {
+        background: #fff3d9;
+        color: #956000;
+      }
+      .status-confirmed {
+        background: #e5f6eb;
+        color: #19713a;
+      }
+      .status-cancelled {
+        background: #fde8e7;
+        color: #a52b28;
+      }
+      .status-completed {
+        background: #e9edfa;
+        color: #344c91;
+      }
+
+      .reservation-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .reservation-actions button {
+        padding: 8px 11px;
+        border: 0;
+        border-radius: 7px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .reservation-accept-btn {
+        background: #e5f6eb;
+        color: #19713a;
+      }
+
+      .reservation-reject-btn {
+        background: #fde8e7;
+        color: #a52b28;
+      }
+
       .reservation-status-select {
-        padding: 9px;
+        padding: 8px;
         border: 1px solid #e5dfd7;
         border-radius: 7px;
         font: inherit;
@@ -107,13 +169,22 @@
         color: #817970;
       }
 
-      @media (max-width: 700px) {
+      @media (max-width: 1000px) {
+        .reservation-stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (max-width: 600px) {
         .reservation-stats {
           grid-template-columns: 1fr;
         }
-
         .reservation-filters {
           flex-direction: column;
+        }
+        .reservation-filters input,
+        .reservation-filters select {
+          width: 100%;
         }
       }
     </style>
@@ -149,7 +220,7 @@
           <div>
             <span class="admin-welcome">TABLE BOOKING MANAGEMENT</span>
             <h1>Reservations</h1>
-            <p>View and manage restaurant table bookings.</p>
+            <p>Manage customer bookings and restaurant seating requests.</p>
           </div>
 
           <div class="admin-profile">
@@ -176,20 +247,27 @@
             <span>Pending Requests</span>
             <h2 id="pendingReservations">0</h2>
           </article>
+
+          <article class="reservation-stat">
+            <span>Confirmed Reservations</span>
+            <h2 id="confirmedReservations">0</h2>
+          </article>
         </section>
 
         <section class="reservations-panel">
           <div>
             <h2>Reservation Requests</h2>
-            <p>Manage customer table bookings and requests.</p>
+            <p>Review customer details and manage booking status.</p>
           </div>
 
           <div class="reservation-filters">
             <input
               type="search"
               id="reservationSearch"
-              placeholder="Search customer or phone..."
+              placeholder="Search name, phone or email..."
             />
+
+            <input type="date" id="reservationDateFilter" />
 
             <select id="reservationStatusFilter">
               <option value="all">All Reservations</option>
@@ -199,7 +277,7 @@
               <option value="Completed">Completed</option>
             </select>
 
-            <button id="refreshReservations" class="refresh-btn">
+            <button id="refreshReservations" class="refresh-btn" type="button">
               ↻ Refresh
             </button>
           </div>
@@ -208,20 +286,21 @@
             <table class="reservation-table">
               <thead>
                 <tr>
+                  <th>RESERVATION ID</th>
                   <th>CUSTOMER</th>
-                  <th>PHONE</th>
-                  <th>DATE</th>
+                  <th>CONTACT</th>
+                  <th>BOOKING DATE</th>
                   <th>TIME</th>
                   <th>GUESTS</th>
                   <th>SPECIAL REQUEST</th>
                   <th>STATUS</th>
-                  <th>ACTION</th>
+                  <th>ACTIONS</th>
                 </tr>
               </thead>
 
               <tbody id="reservationsTableBody">
                 <tr>
-                  <td colspan="8" class="reservation-empty">
+                  <td colspan="9" class="reservation-empty">
                     Loading reservations...
                   </td>
                 </tr>
@@ -229,7 +308,9 @@
             </table>
           </div>
 
-          <p id="reservationMessage" role="status">Connecting to database...</p>
+          <p id="reservationMessage" role="status" aria-live="polite">
+            Connecting to database...
+          </p>
         </section>
       </main>
     </div>
