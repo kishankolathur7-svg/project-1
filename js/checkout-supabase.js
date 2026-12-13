@@ -1,207 +1,388 @@
 import { apiRequest } from "./api.js";
 import { supabase } from "./supabase.js";
-
-// ==========================================
-// FOODIE'S - BACKEND ORDER CHECKOUT
-// ==========================================
+import { getOrderItems, clearCart } from "./cart.js";
 
 const checkoutForm = document.getElementById("checkoutForm");
 
-async function prefillCustomerCheckoutDetails() {
-  if (!checkoutForm) return;
-  try {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session?.access_token) return;
+let submitting = false;
+let orderCompleted = false;
+let resultUncertain = false;
 
-    const result = await apiRequest("/api/auth/profile");
-    const user = result?.user;
-    if (!user) return;
+// ==========================================
+// UTILITIES
+// ==========================================
 
-    const setIfEmpty = (id, val) => {
-      const el = document.getElementById(id);
-      if (el && !el.value && val) el.value = val;
-    };
+function setText(id, value) {
+    const element = document.getElementById(id);
 
-    setIfEmpty("customerName", user.full_name || user.name);
-    setIfEmpty("customerPhone", user.phone);
-    setIfEmpty("customerEmail", user.email);
-    setIfEmpty("customerAddress", user.address);
-    setIfEmpty("customerCity", user.city);
-    setIfEmpty("customerPincode", user.pincode);
-  } catch (error) {
-    console.warn("Unable to prefill checkout details:", error);
-  }
+    if (element) {
+        element.textContent = value;
+    }
 }
 
-prefillCustomerCheckoutDetails();
+function setHidden(id, value) {
+    const element = document.getElementById(id);
 
-if (checkoutForm) {
-  checkoutForm.addEventListener("submit", async function (event) {
+    if (element) {
+        element.hidden = value;
+    }
+}
+
+function notify(message, type = "success") {
+    if (typeof window.showToast === "function") {
+        window.showToast(message, type);
+    } else {
+        alert(message);
+    }
+}
+
+function formatMoney(amount) {
+    return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR"
+    }).format(Number(amount));
+}
+
+function showCheckoutMessage(message) {
+    let panel = document.getElementById("checkoutMessage");
+
+    if (!panel && checkoutForm) {
+        panel = document.createElement("p");
+
+        panel.id = "checkoutMessage";
+        panel.className = "form-message";
+
+        panel.setAttribute("role", "alert");
+
+        panel.style.padding = "15px";
+        panel.style.marginBottom = "15px";
+        panel.style.background = "#fff0e8";
+        panel.style.color = "#a93410";
+        panel.style.borderRadius = "12px";
+
+        checkoutForm.prepend(panel);
+    }
+
+    if (panel) {
+        panel.hidden = !message;
+        panel.textContent = message;
+    }
+}
+
+// ==========================================
+// PREFILL CUSTOMER INFORMATION
+// ==========================================
+
+async function prefillCheckout() {
+    if (!checkoutForm) return;
+
+    try {
+        const { data, error } =
+            await supabase.auth.getSession();
+
+        if (error || !data.session) return;
+
+        const result = await apiRequest(
+            "/api/auth/profile"
+        );
+
+        const user = result?.user || {};
+        const customer = result?.customer || {};
+
+        const values = {
+            customerName:
+                customer.full_name ||
+                customer.name ||
+                user.full_name ||
+                user.name,
+
+            customerPhone:
+                customer.phone || user.phone,
+
+            customerEmail:
+                customer.email || user.email,
+
+            customerAddress:
+                customer.address || user.address,
+
+            customerCity:
+                customer.city || user.city,
+
+            customerPincode:
+                customer.pincode || user.pincode
+        };
+
+        for (const [id, value] of Object.entries(values)) {
+            const input = document.getElementById(id);
+
+            if (input && !input.value && value) {
+                input.value = value;
+            }
+        }
+
+    } catch (error) {
+        console.warn("Checkout prefill:", error.message);
+    }
+}
+
+// ==========================================
+// CUSTOMER DETAILS
+// ==========================================
+
+function readCustomerDetails() {
+    const data = new FormData(checkoutForm);
+
+    const read = (name) =>
+        String(data.get(name) || "").trim();
+
+    return {
+        name: read("customerName"),
+        phone: read("customerPhone"),
+        email: read("customerEmail"),
+        address: read("customerAddress"),
+        city: read("customerCity"),
+        pincode: read("customerPincode"),
+        delivery_instructions: read(
+            "deliveryInstructions"
+        )
+    };
+}
+
+function validateCustomer(customer) {
+    if (!customer.name) {
+        throw new Error("Enter your full name.");
+    }
+
+    const phone = customer.phone.replace(
+        /[\s()-]/g, ""
+    );
+
+    if (!/^(?:\+91)?[6-9]\d{9}$/.test(phone)) {
+        throw new Error(
+            "Enter a valid Indian mobile number."
+        );
+    }
+
+    if (
+        customer.email &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+            customer.email
+        )
+    ) {
+        throw new Error("Enter a valid email address.");
+    }
+
+    if (!customer.address) {
+        throw new Error("Enter your delivery address.");
+    }
+
+    if (!customer.city) {
+        throw new Error("Enter your city.");
+    }
+
+    if (!/^\d{6}$/.test(customer.pincode)) {
+        throw new Error(
+            "Enter a valid six-digit PIN code."
+        );
+    }
+}
+
+// ==========================================
+// ORDER CONFIRMATION
+// ==========================================
+
+function confirmOrder(order) {
+    orderCompleted = true;
+
+    setText(
+        "confirmationOrderId",
+        order.order_number || order.id
+    );
+
+    const total = order.total ?? order.total_amount;
+
+    setText(
+        "confirmationTotal",
+        formatMoney(total)
+    );
+
+    setHidden("checkoutLayout", true);
+    setHidden("checkoutEmpty", true);
+    setHidden("orderConfirmation", false);
+
+    try {
+        clearCart();
+
+        document.querySelectorAll(".cart-count")
+            .forEach((element) => {
+                element.textContent = "0";
+            });
+
+    } catch (error) {
+        console.warn("Cart cleanup failed:", error);
+        notify(
+            "Order placed. Your local cart could not be cleared.",
+            "error"
+        );
+    }
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+    notify("Your order has been placed successfully.");
+}
+
+// ==========================================
+// CHECKOUT SUBMISSION
+// ==========================================
+
+async function submitOrder(event) {
     event.preventDefault();
+
+    if (
+        submitting ||
+        orderCompleted ||
+        resultUncertain
+    ) {
+        return;
+    }
 
     if (!checkoutForm.reportValidity()) return;
 
-    // Read cart
-    let cart = [];
+    showCheckoutMessage("");
+
+    let items;
+    let customer;
 
     try {
-      cart = JSON.parse(localStorage.getItem("foodiesCart")) || [];
+        items = getOrderItems();
 
-      if (!Array.isArray(cart)) {
-        cart = [];
-      }
+        customer = readCustomerDetails();
+
+        validateCustomer(customer);
+
+        const data = new FormData(checkoutForm);
+
+        const method = String(
+            data.get("paymentMethod") || ""
+        ).trim().toLowerCase();
+
+        if (
+            method !== "cash on delivery" &&
+            method !== "cod"
+        ) {
+            throw new Error(
+                "Please select Cash on Delivery."
+            );
+        }
+
     } catch (error) {
-      alert("Unable to read your cart. Please refresh.");
-      return;
+        showCheckoutMessage(error.message);
+        notify(error.message, "error");
+
+        return;
     }
 
-    if (cart.length === 0) {
-      alert("Your cart is empty.");
-      return;
-    }
-
-    // Validate cart items
-    const invalidItem = cart.find(
-      (item) =>
-        !item.menuItemId ||
-        !Number.isInteger(Number(item.quantity)) ||
-        Number(item.quantity) < 1 ||
-        Number(item.quantity) > 20,
-    );
-
-    if (invalidItem) {
-      alert("A cart item is invalid. Please remove it and add it again.");
-      return;
-    }
-
-    // Collect customer details
-    const formData = new FormData(checkoutForm);
-
-    const customer = {
-      name: String(formData.get("customerName") || "").trim(),
-      phone: String(formData.get("customerPhone") || "").trim(),
-      email: String(formData.get("customerEmail") || "").trim(),
-      address: String(formData.get("customerAddress") || "").trim(),
-      city: String(formData.get("customerCity") || "").trim(),
-      pincode: String(formData.get("customerPincode") || "").trim(),
-      delivery_instructions: String(
-        formData.get("deliveryInstructions") || "",
-      ).trim(),
-    };
-
-    // Validate payment method
-    const payment = String(formData.get("paymentMethod") || "").trim();
-
-    if (payment !== "Cash on Delivery") {
-      alert("Currently, only Cash on Delivery is supported.");
-      return;
-    }
-
-    // Prepare order items
-    const orderItems = cart.map((item) => ({
-      food_id: item.menuItemId,
-      quantity: Number(item.quantity),
-    }));
-
-    // Submit button
     const submitButton = checkoutForm.querySelector(
-      'button[type="submit"], input[type="submit"]',
+        'button[type="submit"]'
     );
 
-    const originalButtonText = submitButton
-      ? submitButton.textContent || submitButton.value
-      : "";
+    const originalText = submitButton?.textContent;
+
+    submitting = true;
 
     if (submitButton) {
-      submitButton.disabled = true;
-
-      if (submitButton.tagName === "INPUT") {
-        submitButton.value = "Placing order...";
-      } else {
-        submitButton.textContent = "Placing order...";
-      }
+        submitButton.disabled = true;
+        submitButton.textContent = "Placing your order...";
     }
 
     try {
-      const data = await apiRequest("/api/orders/", {
-        method: "POST",
-        body: JSON.stringify({
-          customer,
-          items: orderItems,
-          payment_method: "Cash on Delivery",
-          delivery_fee: 40,
-        }),
-      });
+        const response = await apiRequest(
+            "/api/orders/",
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    customer,
+                    items,
+                    payment_method: "Cash on Delivery"
+                })
+            }
+        );
 
-      if (!data || data.success !== true || !data.order) {
-        throw new Error("The order could not be confirmed.");
-      }
+        if (
+            response?.success !== true ||
+            !response?.order
+        ) {
+            resultUncertain = true;
 
-      // Clear cart only after successful order creation
-      localStorage.removeItem("foodiesCart");
-
-      // Update navigation cart count
-      const cartCount = document.querySelector(".cart-count");
-
-      if (cartCount) {
-        cartCount.textContent = "0";
-      }
-
-      // Show confirmation
-      const checkoutLayout = document.getElementById("checkoutLayout");
-
-      const orderConfirmation = document.getElementById("orderConfirmation");
-
-      if (checkoutLayout) {
-        checkoutLayout.hidden = true;
-      }
-
-      if (orderConfirmation) {
-        orderConfirmation.hidden = false;
-      }
-
-      // Display order number
-      const confirmationOrderId = document.getElementById(
-        "confirmationOrderId",
-      );
-
-      if (confirmationOrderId) {
-        confirmationOrderId.textContent =
-          data.order.order_number || data.order.id;
-      }
-
-      // Display total amount
-      const confirmationTotal = document.getElementById("confirmationTotal");
-
-      if (confirmationTotal) {
-        confirmationTotal.textContent =
-          "₹" + Number(data.order.total ?? data.order.total_amount).toFixed(2);
-      }
-
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    } catch (error) {
-      console.error("Checkout failed:", error);
-
-      alert(
-        "Order could not be placed.\n\n" +
-          error.message +
-          "\n\nYour cart has been preserved. Please try again.",
-      );
-    } finally {
-      if (submitButton) {
-        submitButton.disabled = false;
-
-        if (submitButton.tagName === "INPUT") {
-          submitButton.value = originalButtonText;
-        } else {
-          submitButton.textContent = originalButtonText;
+            throw new Error(
+                "Order confirmation was not received."
+            );
         }
-      }
+
+        confirmOrder(response.order);
+
+    } catch (error) {
+        console.error("Checkout error:", error);
+
+        // A network failure or server error may occur
+        // after the server has already saved an order.
+        if (!error.status || error.status >= 500) {
+            resultUncertain = true;
+        }
+
+        if (resultUncertain && !orderCompleted) {
+            showCheckoutMessage(
+                "We could not confirm the result of your order. " +
+                "Check your order history before placing another " +
+                "order to avoid duplicate orders."
+            );
+
+            notify(
+                "Check your order history before retrying.",
+                "error"
+            );
+
+        } else if (!orderCompleted) {
+            showCheckoutMessage(
+                error.message ||
+                "Unable to place your order."
+            );
+
+            notify(
+                error.message ||
+                "Unable to place your order.",
+                "error"
+            );
+        }
+
+    } finally {
+        submitting = false;
+
+        if (submitButton) {
+            submitButton.disabled =
+                orderCompleted || resultUncertain;
+
+            submitButton.textContent = orderCompleted
+                ? "Order placed"
+                : resultUncertain
+                    ? "Check order history"
+                    : originalText || "Place Order";
+        }
     }
-  });
+}
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+
+if (checkoutForm) {
+    checkoutForm.addEventListener(
+        "submit",
+        submitOrder
+    );
+
+    prefillCheckout();
 }

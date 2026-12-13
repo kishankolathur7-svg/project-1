@@ -1,117 +1,251 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="Browse Foodie's restaurant menu, search dishes and place your order.">
 
     <title>Our Menu | Foodie's</title>
-    <meta
-      name="description"
-      content="Explore delicious Indian food at Foodie's. Discover starters, biryani, main courses and desserts."
-    />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="../css/style.css">
 
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="../css/home.css">
 
-    <link rel="stylesheet" href="../css/style.css" />
-    <link rel="stylesheet" href="../css/home.css" />
-    <link rel="stylesheet" href="../css/menu.css" />
-  </head>
+    <link rel="stylesheet" href="../css/menu.css">
 
-  <body>
-    <!-- HEADER -->
+    <link rel="stylesheet"
+          href="../css/foodies-modern.css">
+
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+
     <header class="header">
-      <nav class="navbar container">
-        <a href="index.html" class="logo"> Foodie's<span>.</span> </a>
 
-        <ul class="nav-links" id="navLinks">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="menu.html" class="active">Menu</a></li>
-          <li><a href="index.html#about">About</a></li>
-          <li><a href="reservation.html">Reservations</a></li>
-        </ul>
+        <nav class="navbar container"
+             aria-label="Main navigation">
 
-        <div class="nav-actions">
-          <a href="cart.html" class="cart-link">
-            Cart <span class="cart-count">0</span>
-          </a>
+            <a href="index.html" class="logo">
+                Foodie's<span>.</span>
+            </a>
 
-          <a href="login.html" class="login-btn">Login</a>
-        </div>
+            <ul class="nav-links" id="navLinks">
 
-        <button
-          class="menu-toggle"
-          id="menuToggle"
-          aria-label="Open navigation menu"
-          aria-expanded="false"
-        >
-          ☰
-        </button>
-      </nav>
+                <li>
+                    <a href="index.html">
+                        Home
+                    </a>
+                </li>
+
+                <li>
+                    <a href="menu.html"
+                       class="active"
+                       aria-current="page">
+                        Menu
+                    </a>
+                </li>
+
+                <li>
+                    <a href="index.html#about">
+                        About
+                    </a>
+                </li>
+
+                <li>
+                    <a href="reservation.html">
+                        Reservations
+                    </a>
+                </li>
+
+            </ul>
+
+            <div class="nav-actions">
+
+                <a href="cart.html"
+                   class="cart-link">
+                    Cart
+                    <span class="cart-count">0</span>
+                </a>
+
+                <a href="login.html"
+                   class="login-btn">
+                    Login
+                </a>
+
+            </div>
+
+            <button
+                type="button"
+                class="menu-toggle"
+                id="menuToggle"
+                aria-expanded="false"
+                aria-controls="navLinks"
+                aria-label="Open navigation menu">
+                ☰
+            </button>
+
+        </nav>
+
     </header>
 
     <main>
-      <!-- MENU HERO -->
-      <section class="menu-hero">
-        <div class="container">
-          <span>FRESHLY PREPARED WITH LOVE</span>
-          <h1>Explore Our Menu</h1>
-          <p>Discover authentic Indian flavours made for every occasion.</p>
-        </div>
-      </section>
 
-      <!-- MENU CONTENT -->
-      <section class="customer-menu-section">
-        <div class="container">
-          <div class="menu-toolbar">
-            <div class="menu-search-box">
-              <input
-                type="search"
-                id="customerMenuSearch"
-                placeholder="Search for your favourite food..."
-                aria-label="Search food menu"
-              />
+        <!-- MENU HERO -->
+
+        <section class="menu-hero">
+
+            <div class="container">
+
+                <span>OUR MENU</span>
+
+                <h1>Find your favourite dish.</h1>
+
+                <p>
+                    Explore our selection of Indian dishes,
+                    from starters to desserts.
+                </p>
+
             </div>
 
-            <select id="customerCategoryFilter" aria-label="Filter by category">
-              <option value="all">All Categories</option>
-              <option value="Starters">Starters</option>
-              <option value="Main Course">Main Course</option>
-              <option value="Biryani">Biryani</option>
-              <option value="Desserts">Desserts</option>
-              <option value="Beverages">Beverages</option>
-            </select>
-          </div>
+        </section>
 
-          <div class="menu-results-heading">
-            <div>
-              <h2>Our Delicious Dishes</h2>
-              <p id="menuResultCount">Loading menu...</p>
+        <!-- MENU CONTENT -->
+
+        <section class="customer-menu-section">
+
+            <div class="container">
+
+                <!-- SEARCH AND FILTER -->
+
+                <div class="menu-toolbar">
+
+                    <div class="menu-search-box">
+
+                        <input
+                            type="search"
+                            id="customerMenuSearch"
+                            placeholder="Search for biryani, paneer, chicken..."
+                            aria-label="Search dishes"
+                            autocomplete="off">
+
+                    </div>
+
+                    <select
+                        id="customerCategoryFilter"
+                        aria-label="Filter by category">
+
+                        <option value="all">
+                            All categories
+                        </option>
+
+                    </select>
+
+                    <select
+                        id="menuSort"
+                        aria-label="Sort dishes">
+
+                        <option value="default">
+                            Default sorting
+                        </option>
+
+                        <option value="price-low">
+                            Price: Low to High
+                        </option>
+
+                        <option value="price-high">
+                            Price: High to Low
+                        </option>
+
+                        <option value="name">
+                            Name: A to Z
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- RESULTS -->
+
+                <div class="menu-results-heading">
+
+                    <h2>Explore dishes</h2>
+
+                    <p
+                        id="menuResultCount"
+                        role="status"
+                        aria-live="polite">
+                        Loading menu...
+                    </p>
+
+                </div>
+
+                <!-- LIVE FOOD GRID -->
+
+                <div
+                    id="customerMenuGrid"
+                    class="customer-menu-grid"
+                    aria-busy="true">
+                </div>
+
+                <!-- EMPTY STATE -->
+
+                <div
+                    id="customerMenuEmpty"
+                    class="customer-menu-empty"
+                    hidden>
+
+                    <h3>No dishes found</h3>
+
+                    <p>
+                        Try searching for another dish
+                        or changing your filters.
+                    </p>
+
+                    <button
+                        class="primary-btn"
+                        type="button"
+                        id="clearMenuFilters">
+                        Clear Filters
+                    </button>
+
+                </div>
+
             </div>
-          </div>
 
-          <div id="customerMenuGrid" class="customer-menu-grid"></div>
+        </section>
 
-          <div id="customerMenuEmpty" class="customer-menu-empty" hidden>
-            <h3>No dishes found</h3>
-            <p>Try another search or category.</p>
-          </div>
-        </div>
-      </section>
     </main>
 
     <!-- FOOTER -->
+
     <footer class="footer">
-      <div class="container footer-bottom">
-        <p>© 2026 Foodie's. All rights reserved.</p>
-      </div>
+
+        <div class="container footer-bottom">
+
+            <p>
+                &copy; 2026 Foodie's.
+                All rights reserved.
+            </p>
+
+        </div>
+
     </footer>
+
     <script src="../js/main.js"></script>
-    <script type="module" src="../js/menu.js"></script>
-  </body>
+
+    <script
+        type="module"
+        src="../js/menu.js">
+    </script>
+
+</body>
+
 </html>
