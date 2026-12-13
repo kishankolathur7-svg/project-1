@@ -4,8 +4,19 @@ Foodie's Restaurant Website
 Authentication Service
 """
 
-from flask import current_app
-from supabase import create_client
+import importlib
+
+try:
+    flask = importlib.import_module("flask")
+    current_app = flask.current_app
+except (ImportError, AttributeError):
+    current_app = None  # Fallback for environments where Flask is not installed
+
+try:
+    supabase_module = importlib.import_module("supabase")
+    create_client = supabase_module.create_client
+except (ImportError, AttributeError):
+    create_client = None  # Fallback for environments where Supabase is not installed
 
 
 # 1. Initialize Supabase client

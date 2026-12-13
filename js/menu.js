@@ -1,192 +1,410 @@
 import { apiRequest } from "./api.js";
 
-// ==========================================
-// FOODIE'S - CUSTOMER MENU (BACKEND API)
-// ==========================================
+const grid = document.getElementById("customerMenuGrid");
+const search = document.getElementById("customerMenuSearch");
+const filter = document.getElementById("customerCategoryFilter");
+const sort = document.getElementById("menuSort");
+const empty = document.getElementById("customerMenuEmpty");
+const count = document.getElementById("menuResultCount");
+const clearButton = document.getElementById("clearMenuFilters");
 
-// 1. GET PAGE ELEMENTS
+let foods = [];
+let loaded = false;
+let loading = false;
 
-const customerMenuGrid = document.getElementById("customerMenuGrid");
-const customerMenuSearch = document.getElementById("customerMenuSearch");
-const customerCategoryFilter = document.getElementById(
-  "customerCategoryFilter",
-);
-const customerMenuEmpty = document.getElementById("customerMenuEmpty");
-const menuResultCount = document.getElementById("menuResultCount");
+function createElement(tag, className, text) {
+    const element = document.createElement(tag);
 
-let customerMenuItems = [];
+    if (className) {
+        element.className = className;
+    }
 
-// 2. CREATE FOOD CARD
+    if (text !== undefined) {
+        element.textContent = text;
+    }
 
-function createCustomerFoodCard(item) {
-  const card = document.createElement("article");
-  card.className = "customer-food-card";
+    return element;
+}
 
-  // Food image
-  if (item.image_url) {
-    const image = document.createElement("img");
+function formatPrice(value) {
+    return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR"
+    }).format(Number(value));
+}
 
-    image.className = "customer-food-image";
-    image.alt = item.name;
-    image.loading = "lazy";
-    image.src = item.image_url;
+function normalize(value) {
+    return String(value || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[-_\s]+/g, " ");
+}
 
-    image.addEventListener("error", () => {
-      const placeholder = document.createElement("div");
-      placeholder.className = "customer-food-placeholder";
-      placeholder.textContent = "🍽️";
-      image.replaceWith(placeholder);
+function isValidFood(food) {
+    return (
+        food &&
+        food.id !== null &&
+        food.id !== undefined &&
+        String(food.id).trim() !== "" &&
+        typeof food.name === "string" &&
+        food.name.trim() !== "" &&
+        food.price !== null &&
+        food.price !== undefined &&
+        String(food.price).trim() !== "" &&
+        Number.isFinite(Number(food.price)) &&
+        Number(food.price) >= 0
+    );
+}
+
+function createPlaceholder() {
+    const placeholder = createElement(
+        "div",
+        "customer-food-placeholder",
+        "🍽️"
+    );
+
+    placeholder.setAttribute("aria-hidden", "true");
+
+    return placeholder;
+}
+
+export function createFoodCard(food) {
+    const card = createElement(
+        "article",
+        "customer-food-card"
+    );
+
+    if (food.image_url) {
+        const image = createElement(
+            "img",
+            "customer-food-image"
+        );
+
+        image.alt = food.name;
+        image.loading = "lazy";
+
+        image.addEventListener("error", () => {
+            image.replaceWith(createPlaceholder());
+        }, { once: true });
+
+        image.src = food.image_url;
+
+        card.appendChild(image);
+    } else {
+        card.appendChild(createPlaceholder());
+    }
+
+    const info = createElement(
+        "div",
+        "customer-food-info"
+    );
+
+    const category = createElement(
+        "span",
+        "customer-food-category",
+        food.category || "Special"
+    );
+
+    const heading = document.createElement("h3");
+
+    const details = createElement(
+        "a",
+        "",
+        food.name
+    );
+
+    details.href =
+        `food-details.html?id=${encodeURIComponent(food.id)}`;
+
+    heading.appendChild(details);
+
+    const description = createElement(
+        "p",
+        "customer-food-description",
+        food.description || "Explore this dish from our menu."
+    );
+
+    const bottom = createElement(
+        "div",
+        "customer-food-bottom"
+    );
+
+    const price = createElement(
+        "strong",
+        "customer-food-price",
+        formatPrice(food.price)
+    );
+
+    const available =
+        food.available !== false &&
+        food.is_available !== false;
+
+    const button = createElement(
+        "button",
+        "customer-add-btn add-btn",
+        available ? "+ Add" : "Unavailable"
+    );
+
+    button.type = "button";
+    button.disabled = !available;
+
+    button.dataset.menuItemId = String(food.id);
+    button.dataset.name = food.name;
+    button.dataset.price = String(food.price);
+
+    button.setAttribute(
+        "aria-label",
+        available
+            ? `Add ${food.name} to cart`
+            : `${food.name} is unavailable`
+    );
+
+    bottom.append(price, button);
+
+    info.append(
+        category,
+        heading,
+        description,
+        bottom
+    );
+
+    card.appendChild(info);
+
+    return card;
+}
+
+function showLoading() {
+    grid.replaceChildren();
+
+    grid.setAttribute("aria-busy", "true");
+
+    if (empty) {
+        empty.hidden = true;
+    }
+
+    for (let i = 0; i < 6; i++) {
+        const skeleton = createElement(
+            "div",
+            "food-skeleton"
+        );
+
+        skeleton.setAttribute("aria-hidden", "true");
+
+        grid.appendChild(skeleton);
+    }
+
+    if (count) {
+        count.textContent = "Loading menu...";
+    }
+}
+
+function showError() {
+    grid.replaceChildren();
+
+    const wrapper = createElement("div", "menu-state");
+
+    const heading = createElement(
+        "h3",
+        "",
+        "Unable to load the menu"
+    );
+
+    const message = createElement(
+        "p",
+        "",
+        "Please check your connection and try again."
+    );
+
+    const retry = createElement(
+        "button",
+        "primary-btn",
+        "Try Again"
+    );
+
+    retry.type = "button";
+    retry.addEventListener("click", loadMenu);
+
+    wrapper.append(heading, message, retry);
+
+    grid.appendChild(wrapper);
+
+    if (count) {
+        count.textContent = "Menu unavailable";
+    }
+
+    if (empty) {
+        empty.hidden = true;
+    }
+}
+
+function populateCategories() {
+    if (!filter) return;
+
+    const categories = [
+        ...new Set(
+            foods
+                .map((food) =>
+                    String(food.category || "").trim()
+                )
+                .filter(Boolean)
+        )
+    ].sort((a, b) => a.localeCompare(b));
+
+    filter.replaceChildren(
+        new Option("All categories", "all"),
+        ...categories.map(
+            (category) => new Option(category, category)
+        )
+    );
+
+    const requested = new URLSearchParams(
+        window.location.search
+    ).get("category");
+
+    if (!requested) return;
+
+    const match = categories.find(
+        (category) =>
+            normalize(category) === normalize(requested)
+    );
+
+    if (match) {
+        filter.value = match;
+    }
+}
+
+function renderMenu() {
+    if (!grid || !loaded) return;
+
+    const keyword = normalize(search?.value);
+
+    const selectedCategory = filter?.value || "all";
+
+    const selectedSort = sort?.value || "default";
+
+    const results = foods.filter((food) => {
+        const searchable = normalize([
+            food.name,
+            food.description,
+            food.category
+        ].join(" "));
+
+        const matchesSearch =
+            searchable.includes(keyword);
+
+        const matchesCategory =
+            selectedCategory === "all" ||
+            normalize(food.category) ===
+            normalize(selectedCategory);
+
+        return matchesSearch && matchesCategory;
     });
 
-    card.appendChild(image);
-  } else {
-    const placeholder = document.createElement("div");
-    placeholder.className = "customer-food-placeholder";
-    placeholder.textContent = "🍽️";
-    card.appendChild(placeholder);
-  }
+    switch (selectedSort) {
+        case "price-low":
+            results.sort(
+                (a, b) => Number(a.price) - Number(b.price)
+            );
+            break;
 
-  // Food details
-  const info = document.createElement("div");
-  info.className = "customer-food-info";
+        case "price-high":
+            results.sort(
+                (a, b) => Number(b.price) - Number(a.price)
+            );
+            break;
 
-  const category = document.createElement("span");
-  category.className = "customer-food-category";
-  category.textContent = item.category || "Special";
-
-  const name = document.createElement("h3");
-  name.textContent = item.name;
-
-  const description = document.createElement("p");
-  description.className = "customer-food-description";
-  description.textContent = item.description || "Freshly prepared with love.";
-
-  const bottom = document.createElement("div");
-  bottom.className = "customer-food-bottom";
-
-  const price = document.createElement("strong");
-  price.className = "customer-food-price";
-  price.textContent = "₹" + Number(item.price).toFixed(2);
-
-  // Add to cart button
-  const addButton = document.createElement("button");
-
-  addButton.type = "button";
-  addButton.className = "customer-add-btn add-btn";
-  addButton.textContent = "+ Add";
-
-  // Store the database ID
-  addButton.dataset.menuItemId = item.id;
-  addButton.dataset.name = item.name;
-  addButton.dataset.price = item.price;
-
-  bottom.append(price, addButton);
-  info.append(category, name, description, bottom);
-  card.appendChild(info);
-
-  return card;
-}
-
-// 3. DISPLAY MENU
-
-function displayCustomerMenu() {
-  if (!customerMenuGrid) return;
-
-  const searchText = customerMenuSearch?.value.trim().toLowerCase() || "";
-
-  const selectedCategory = customerCategoryFilter?.value || "all";
-
-  const filteredItems = customerMenuItems.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(searchText) ||
-      (item.description || "").toLowerCase().includes(searchText);
-
-    const matchesCategory =
-      selectedCategory.toLowerCase() === "all" ||
-      (item.category || "").toLowerCase() === selectedCategory.toLowerCase();
-
-    return matchesSearch && matchesCategory;
-  });
-
-  customerMenuGrid.replaceChildren();
-
-  if (menuResultCount) {
-    menuResultCount.textContent =
-      filteredItems.length +
-      (filteredItems.length === 1 ? " dish available" : " dishes available");
-  }
-
-  if (filteredItems.length === 0) {
-    if (customerMenuEmpty) {
-      customerMenuEmpty.hidden = false;
-    }
-    return;
-  }
-
-  if (customerMenuEmpty) {
-    customerMenuEmpty.hidden = true;
-  }
-
-  filteredItems.forEach((item) => {
-    customerMenuGrid.appendChild(createCustomerFoodCard(item));
-  });
-}
-
-// 4. LOAD MENU FROM BACKEND API
-
-async function loadCustomerMenu() {
-  if (!customerMenuGrid) {
-    console.error("Customer menu grid was not found.");
-    return;
-  }
-
-  customerMenuGrid.innerHTML = "<p>Loading delicious dishes...</p>";
-
-  try {
-    const result = await apiRequest("/api/menu/", { auth: false });
-    customerMenuItems = result?.foods || [];
-    displayCustomerMenu();
-  } catch (error) {
-    console.error("Backend menu error:", error);
-
-    if (menuResultCount) {
-      menuResultCount.textContent = "Menu unavailable";
+        case "name":
+            results.sort(
+                (a, b) => a.name.localeCompare(b.name)
+            );
+            break;
     }
 
-    customerMenuGrid.innerHTML =
-      "<p>Unable to load the menu. Please refresh the page.</p>";
-  }
+    grid.replaceChildren(
+        ...results.map(createFoodCard)
+    );
+
+    if (count) {
+        count.textContent =
+            `${results.length} ${
+                results.length === 1 ? "dish" : "dishes"
+            }`;
+    }
+
+    if (empty) {
+        empty.hidden = results.length !== 0;
+    }
 }
 
-// 5. SEARCH FOOD
+async function loadMenu() {
+    if (!grid || loading) return;
 
-customerMenuSearch?.addEventListener("input", displayCustomerMenu);
+    loading = true;
+    loaded = false;
 
-// 6. FILTER FOOD CATEGORY
+    showLoading();
 
-customerCategoryFilter?.addEventListener("change", displayCustomerMenu);
+    try {
+        const response = await apiRequest(
+            "/api/menu/",
+            {
+                auth: false
+            }
+        );
 
-// 7. READ CATEGORY FROM HOMEPAGE LINK
+        if (!Array.isArray(response?.foods)) {
+            throw new Error("Invalid menu response.");
+        }
 
-const categoryAliases = {
-  starters: "Starters",
-  "main-course": "Main Course",
-  biryani: "Biryani",
-  desserts: "Desserts",
-};
+        foods = response.foods.filter(isValidFood);
 
-const requestedCategory = new URLSearchParams(window.location.search).get(
-  "category",
-);
+        loaded = true;
 
-if (
-  requestedCategory &&
-  categoryAliases[requestedCategory] &&
-  customerCategoryFilter
-) {
-  customerCategoryFilter.value = categoryAliases[requestedCategory];
+        populateCategories();
+        renderMenu();
+
+    } catch (error) {
+        console.error("Menu loading error:", error);
+        showError();
+
+    } finally {
+        loading = false;
+
+        grid.setAttribute("aria-busy", "false");
+    }
 }
 
-// 8. INITIALIZE MENU
+function clearFilters() {
+    if (search) search.value = "";
 
-loadCustomerMenu();
+    if (filter) filter.value = "all";
+
+    if (sort) sort.value = "default";
+
+    const url = new URL(window.location.href);
+
+    url.searchParams.delete("category");
+
+    window.history.replaceState(
+        null,
+        "",
+        url.toString()
+    );
+
+    renderMenu();
+}
+
+if (grid) {
+    search?.addEventListener("input", renderMenu);
+
+    filter?.addEventListener("change", renderMenu);
+
+    sort?.addEventListener("change", renderMenu);
+
+    clearButton?.addEventListener(
+        "click",
+        clearFilters
+    );
+
+    loadMenu();
+}

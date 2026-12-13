@@ -6,8 +6,15 @@ Run from the project root:
 
 import sys
 
-from sqlalchemy import inspect, text
-from sqlalchemy.exc import SQLAlchemyError
+try:
+    from sqlalchemy import inspect, text  # pyright: ignore[reportMissingImports]
+    from sqlalchemy.exc import SQLAlchemyError  # pyright: ignore[reportMissingImports]
+except ModuleNotFoundError:
+    inspect = None
+    text = None
+
+    class SQLAlchemyError(Exception):
+        pass
 
 
 EXPECTED_TABLES = {

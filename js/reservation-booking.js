@@ -1,123 +1,195 @@
-import { apiRequest } from "./api.js";
-import { supabase } from "./supabase.js";
+import { apiRequest, getAccessToken } from "./api.js";
 
-const reservationForm = document.getElementById("reservationForm");
-const bookingMessage = document.getElementById("bookingMessage");
+const form = document.getElementById("reservationForm");
+const message = document.getElementById("bookingMessage");
 const dateInput = document.getElementById("reservationDate");
-const bookingButton = reservationForm?.querySelector('button[type="submit"]');
 
-if (!reservationForm || !bookingMessage || !dateInput || !bookingButton) {
-  console.error("Reservation form elements not found.");
-} else {
-  const today = new Date();
+const submitButton = form?.querySelector(
+    'button[type="submit"]'
+);
 
-  const localToday = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0"),
-  ].join("-");
+function getLocalDate() {
 
-  dateInput.min = localToday;
+    const today = new Date();
 
-  async function loadCustomerDetails() {
+    return [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+}
+
+function showMessage(text, type = "error") {
+
+    if (!message) return;
+
+    message.textContent = text;
+
+    const colors = {
+        error: "#b91c1c",
+        success: "#15803d",
+        loading: "#d95d32"
+    };
+
+    message.style.color = colors[type];
+}
+
+async function loadCustomerDetails() {
+
     try {
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
-      if (error || !user) return;
 
-      let fullName =
-        user.user_metadata?.full_name || user.user_metadata?.name || "";
-      let phone = user.user_metadata?.phone || "";
-      let email = user.email || "";
+        const token = await getAccessToken();
 
-      try {
-        const profileResult = await apiRequest("/api/auth/profile");
-        if (profileResult?.user) {
-          fullName = profileResult.user.full_name || fullName;
-          phone = profileResult.user.phone || phone;
-          email = profileResult.user.email || email;
+        if (!token) return;
+
+        const result = await apiRequest("/api/auth/profile");
+
+        const user = result?.user;
+
+        if (!user) return;
+
+        const fields = {
+            customerName: user.full_name || user.name || "",
+            phone: user.phone || "",
+            email: user.email || ""
+        };
+
+        Object.entries(fields).forEach(([id, value]) => {
+
+            const input = document.getElementById(id);
+
+            if (input && !input.value) {
+                input.value = value;
+            }
+        });
+
+    } catch (error) {
+
+        console.warn(
+            "Could not prefill customer details:",
+            error.message
+        );
+    }
+}
+
+if (form && message && dateInput && submitButton) {
+
+    dateInput.min = getLocalDate();
+
+    loadCustomerDetails();
+
+    form.addEventListener("submit", async (event) => {
+
+        event.preventDefault();
+
+        if (!form.reportValidity()) return;
+
+        const data = new FormData(form);
+
+        const reservation = {
+            customer_name: String(
+                data.get("customerName") || ""
+            ).trim(),
+
+            phone: String(
+                data.get("phone") || ""
+            ).trim(),
+
+            email: String(
+                data.get("email") || ""
+            ).trim(),
+
+            reservation_date: String(
+                data.get("reservationDate") || ""
+            ),
+
+            reservation_time: String(
+                data.get("reservationTime") || ""
+            ),
+
+            guests: Number(data.get("guests")),
+
+            special_request: String(
+                data.get("specialRequest") || ""
+            ).trim()
+        };
+
+        if (!reservation.customer_name || !reservation.phone) {
+
+            showMessage("Please enter your name and phone number.");
+            return;
         }
-      } catch {
-        // Fallback to auth metadata when backend profile fetch isn't needed
-      }
 
-      const nameInput = document.getElementById("customerName");
-      const phoneInput = document.getElementById("phone");
-      const emailInput = document.getElementById("email");
+        if (!/^[+\d\s()-]{7,20}$/.test(reservation.phone)) {
 
-      if (nameInput && !nameInput.value) nameInput.value = fullName;
-      if (phoneInput && !phoneInput.value) phoneInput.value = phone;
-      if (emailInput && !emailInput.value) emailInput.value = email;
-    } catch (error) {
-      console.error("Unable to load customer details:", error);
-    }
-  }
+            showMessage("Please enter a valid phone number.");
+            return;
+        }
 
-  loadCustomerDetails();
+        if (
+            !reservation.reservation_date ||
+            reservation.reservation_date < getLocalDate()
+        ) {
 
-  reservationForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+            showMessage("Please select a valid future or current date.");
+            return;
+        }
 
-    bookingMessage.textContent = "Submitting your booking...";
-    bookingMessage.style.color = "#D95D32";
-    bookingButton.disabled = true;
+        if (!reservation.reservation_time) {
 
-    try {
-      const formData = new FormData(reservationForm);
+            showMessage("Please select a reservation time.");
+            return;
+        }
 
-      const reservation = {
-        customer_name: String(formData.get("customerName") || "").trim(),
-        phone: String(formData.get("phone") || "").trim(),
-        email: String(formData.get("email") || "").trim(),
-        reservation_date: String(formData.get("reservationDate") || "").trim(),
-        reservation_time: String(formData.get("reservationTime") || "").trim(),
-        guests: Number(formData.get("guests")),
-        special_request: String(formData.get("specialRequest") || "").trim(),
-      };
+        if (
+            !Number.isInteger(reservation.guests) ||
+            reservation.guests < 1
+        ) {
 
-      if (
-        !reservation.reservation_date ||
-        reservation.reservation_date < localToday
-      ) {
-        throw new Error("Please select a valid reservation date.");
-      }
+            showMessage("Please select the number of guests.");
+            return;
+        }
 
-      if (!reservation.reservation_time) {
-        throw new Error("Please select a reservation time.");
-      }
+        const originalText = submitButton.textContent;
 
-      if (!reservation.customer_name || !reservation.phone) {
-        throw new Error("Please enter your name and phone number.");
-      }
+        submitButton.disabled = true;
+        submitButton.textContent = "Booking...";
 
-      const result = await apiRequest("/api/reservations/", {
-        method: "POST",
-        body: JSON.stringify(reservation),
-      });
+        showMessage("Submitting your reservation...", "loading");
 
-      if (!result || result.success !== true) {
-        throw new Error("Unable to submit reservation.");
-      }
+        try {
 
-      bookingMessage.textContent =
-        "Your reservation request was submitted successfully! Await confirmation.";
+            const result = await apiRequest("/api/reservations/", {
+                method: "POST",
+                auth: "optional",
+                body: JSON.stringify(reservation)
+            });
 
-      bookingMessage.style.color = "green";
+            if (!result?.success) {
+                throw new Error("Unable to submit reservation.");
+            }
 
-      reservationForm.reset();
-      dateInput.min = localToday;
+            showMessage(
+                "Reservation submitted successfully! Please await confirmation.",
+                "success"
+            );
 
-      await loadCustomerDetails();
-    } catch (error) {
-      console.error("Reservation submission error:", error);
+            form.reset();
 
-      bookingMessage.textContent = "Booking failed: " + error.message;
+            dateInput.min = getLocalDate();
 
-      bookingMessage.style.color = "red";
-    } finally {
-      bookingButton.disabled = false;
-    }
-  });
+            await loadCustomerDetails();
+
+        } catch (error) {
+
+            showMessage(
+                error.message || "Unable to complete your reservation."
+            );
+
+        } finally {
+
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
+        }
+    });
 }

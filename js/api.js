@@ -1,3 +1,4 @@
+
 function resolveApiBaseUrl() {
     if (window.FOODIES_API_BASE) {
         return String(window.FOODIES_API_BASE).replace(/\/+$/, "");
@@ -15,23 +16,33 @@ export const API_BASE_URL = resolveApiBaseUrl();
 
 export async function getAccessToken() {
     const { supabase } = await import("./supabase.js");
+
     const { data, error } = await supabase.auth.getSession();
 
     if (error) {
-        throw new Error("Unable to read your login session.");
+        throw new Error(
+            error.message || "Unable to read your login session."
+        );
     }
 
     return data.session?.access_token || null;
 }
 
 export async function apiRequest(endpoint, options = {}) {
-    const { auth = true, headers, ...fetchOptions } = options;
+    const {
+        auth = true,
+        headers,
+        ...fetchOptions
+    } = options;
+
     const requestHeaders = new Headers(headers);
 
+    // Set default response format.
     if (!requestHeaders.has("Accept")) {
         requestHeaders.set("Accept", "application/json");
     }
 
+    // Set content type for JSON request bodies.
     if (
         typeof fetchOptions.body === "string" &&
         !requestHeaders.has("Content-Type")
@@ -39,51 +50,81 @@ export async function apiRequest(endpoint, options = {}) {
         requestHeaders.set("Content-Type", "application/json");
     }
 
-    if (auth && !requestHeaders.has("Authorization")) {
+    // Handle required and optional authentication.
+    if (
+        auth !== false &&
+        !requestHeaders.has("Authorization")
+    ) {
         const token = await getAccessToken();
 
-        if (!token) {
-            const error = new Error("Please log in to continue.");
+        if (!token && auth !== "optional") {
+            const error = new Error(
+                "Please log in to continue."
+            );
+
             error.status = 401;
             throw error;
         }
 
-        requestHeaders.set("Authorization", `Bearer ${token}`);
+        if (token) {
+            requestHeaders.set(
+                "Authorization",
+                `Bearer ${token}`
+            );
+        }
     }
 
     let response;
 
     try {
-        response = await fetch(`${API_BASE_URL}${endpoint}`, {
-            ...fetchOptions,
-            headers: requestHeaders
-        });
-    } catch {
-        throw new Error("Unable to reach Foodie's backend. Check that Flask is running.");
+        response = await fetch(
+            `${API_BASE_URL}${endpoint}`,
+            {
+                ...fetchOptions,
+                headers: requestHeaders,
+                cache: "no-store"
+            }
+        );
+    } catch (error) {
+        if (error.name === "AbortError") {
+            throw error;
+        }
+
+        throw new Error(
+            "Cannot connect to Foodie's backend. Check that Flask is running."
+        );
     }
 
+    // Handle successful responses without content.
     if (response.status === 204) {
         return null;
     }
 
-    let payload;
+    let result;
 
     try {
-        payload = await response.json();
+        result = await response.json();
     } catch {
-        const error = new Error(`Expected JSON from the server (HTTP ${response.status}).`);
-        error.status = response.status;
-        throw error;
-    }
-
-    if (!response.ok || payload?.success === false) {
         const error = new Error(
-            payload?.message || `Request failed (HTTP ${response.status}).`
+            `Unexpected server response (HTTP ${response.status}).`
         );
+
         error.status = response.status;
-        error.payload = payload;
         throw error;
     }
 
-    return payload;
+    // Handle backend errors.
+    if (!response.ok || result?.success === false) {
+        const error = new Error(
+            result?.message ||
+            `Request failed (HTTP ${response.status}).`
+        );
+
+        error.status = response.status;
+        error.payload = result;
+
+        throw error;
+    }
+
+    return result;
 }

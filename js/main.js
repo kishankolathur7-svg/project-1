@@ -1,426 +1,850 @@
-// ==========================================
-// FOODIE'S - MAIN JAVASCRIPT
-// ==========================================
+(() => {
+    "use strict";
 
-// 1. MOBILE NAVIGATION
+    const CART_STORAGE_KEY = "foodiesCart";
+    const MAX_CART_QUANTITY = 20;
+    const CART_DELIVERY_FEE = 40;
 
-const menuToggle = document.getElementById("menuToggle");
-const navLinks = document.getElementById("navLinks");
+    let cart = readCart();
+    let toastTimer;
 
-if (menuToggle && navLinks) {
-  menuToggle.addEventListener("click", () => {
-    navLinks.classList.toggle("active");
-  });
-}
+    // ======================================
+    // GENERAL UTILITIES
+    // ======================================
 
-// 2. LOAD CART DATA
+    function createElement(tag, className, text) {
+        const element = document.createElement(tag);
 
-let cart = [];
-
-try {
-  cart = JSON.parse(localStorage.getItem("foodiesCart")) || [];
-
-  if (!Array.isArray(cart)) {
-    cart = [];
-  }
-} catch (error) {
-  cart = [];
-}
-
-// 3. SAVE CART
-
-function saveCart() {
-  localStorage.setItem("foodiesCart", JSON.stringify(cart));
-}
-
-// 4. UPDATE NAVIGATION CART COUNT
-
-function updateCartCount() {
-  const cartCount = document.querySelector(".cart-count");
-
-  if (cartCount) {
-    const totalItems = cart.reduce(
-      (total, item) => total + Number(item.quantity || 0),
-      0,
-    );
-
-    cartCount.textContent = totalItems;
-  }
-}
-
-// ADD FOOD TO CART
-function addToCart(name, price, menuItemId) {
-  if (!menuItemId) {
-    alert("This dish is missing its database ID. Please refresh the page.");
-    return;
-  }
-
-  const existingItem = cart.find((item) => item.menuItemId === menuItemId);
-
-  if (existingItem) {
-    existingItem.quantity += 1;
-  } else {
-    cart.push({
-      menuItemId: menuItemId,
-      name: name,
-      price: Number(price),
-      quantity: 1,
-    });
-  }
-
-  saveCart();
-  updateCartCount();
-
-  alert(name + " added to your cart!");
-}
-
-// Make this function accessible to menu.js
-window.addToCart = addToCart;
-
-/// CONNECT ADD BUTTONS — supports dynamically loaded Supabase items
-document.addEventListener("click", function (event) {
-  const button = event.target.closest(".add-btn");
-
-  if (!button) return;
-
-  const name = button.dataset.name;
-  const price = button.dataset.price;
-  const menuItemId = button.dataset.menuItemId;
-
-  if (
-    !name ||
-    price === undefined ||
-    price === "" ||
-    !Number.isFinite(Number(price)) ||
-    !menuItemId
-  ) {
-    alert("Food item details are missing. Please refresh the page.");
-    return;
-  }
-
-  addToCart(name, price, menuItemId);
-});
-
-// 7. DISPLAY CART ITEMS
-
-function renderCart() {
-  const cartContainer = document.getElementById("cartItems");
-
-  // Only run on the cart page
-  if (!cartContainer) return;
-
-  const itemCount = document.getElementById("itemCount");
-  const subtotalElement = document.getElementById("subtotal");
-  const deliveryElement = document.getElementById("deliveryFee");
-  const totalElement = document.getElementById("grandTotal");
-  const checkoutButton = document.getElementById("checkoutBtn");
-
-  if (cart.length === 0) {
-    cartContainer.innerHTML = `
-            <div class="empty-cart">
-                <h3>Your cart is empty!</h3>
-                <p>Looks like you haven't added any delicious food yet.</p>
-                <a href="menu.html">Explore Menu</a>
-            </div>
-        `;
-
-    itemCount.textContent = "0 items";
-    subtotalElement.textContent = "₹0";
-    deliveryElement.textContent = "₹0";
-    totalElement.textContent = "₹0";
-    checkoutButton.disabled = true;
-
-    return;
-  }
-
-  checkoutButton.disabled = false;
-
-  let subtotal = 0;
-  let totalQuantity = 0;
-
-  cartContainer.innerHTML = "";
-
-  cart.forEach((item, index) => {
-    const price = Number(item.price);
-    const quantity = Number(item.quantity);
-
-    subtotal += price * quantity;
-    totalQuantity += quantity;
-
-    const itemElement = document.createElement("div");
-
-    itemElement.className = "cart-item";
-
-    itemElement.innerHTML = `
-            <div class="cart-item-info">
-                <h3>${item.name}</h3>
-                <p>₹${price.toFixed(2)} each</p>
-
-                <button class="remove-btn" data-index="${index}">
-                    Remove
-                </button>
-            </div>
-
-            <div class="cart-item-controls">
-
-                <button class="quantity-btn"
-                    data-action="decrease"
-                    data-index="${index}">
-                    −
-                </button>
-
-                <span class="quantity-number">
-                    ${quantity}
-                </span>
-
-                <button class="quantity-btn"
-                    data-action="increase"
-                    data-index="${index}">
-                    +
-                </button>
-
-            </div>
-
-            <div class="cart-item-total">
-                ₹${(price * quantity).toFixed(2)}
-            </div>
-        `;
-
-    cartContainer.appendChild(itemElement);
-  });
-
-  // Delivery charge: sample fixed amount
-  const deliveryFee = 40;
-
-  const grandTotal = subtotal + deliveryFee;
-
-  itemCount.textContent =
-    totalQuantity + (totalQuantity === 1 ? " item" : " items");
-
-  subtotalElement.textContent = "₹" + subtotal.toFixed(2);
-  deliveryElement.textContent = "₹" + deliveryFee.toFixed(2);
-  totalElement.textContent = "₹" + grandTotal.toFixed(2);
-}
-
-// 8. HANDLE QUANTITY AND REMOVE BUTTONS
-
-document.addEventListener("click", (event) => {
-  const quantityButton = event.target.closest(".quantity-btn");
-  const removeButton = event.target.closest(".remove-btn");
-
-  if (quantityButton) {
-    const index = Number(quantityButton.dataset.index);
-    const action = quantityButton.dataset.action;
-
-    if (!Number.isInteger(index) || !cart[index]) return;
-
-    if (action === "increase") {
-      cart[index].quantity += 1;
-    }
-
-    if (action === "decrease") {
-      cart[index].quantity -= 1;
-    }
-
-    if (cart[index].quantity <= 0) {
-      cart.splice(index, 1);
-    }
-
-    saveCart();
-    updateCartCount();
-    renderCart();
-  }
-
-  if (removeButton) {
-    const index = Number(removeButton.dataset.index);
-
-    if (!Number.isInteger(index) || !cart[index]) return;
-
-    cart.splice(index, 1);
-
-    saveCart();
-    updateCartCount();
-    renderCart();
-  }
-});
-
-// 9. CHECKOUT BUTTON
-
-const checkoutButton = document.getElementById("checkoutBtn");
-
-if (checkoutButton) {
-  checkoutButton.addEventListener("click", () => {
-    if (cart.length > 0) {
-      window.location.href = "checkout.html";
-    }
-  });
-}
-
-// 10. INITIALIZE PAGE
-
-updateCartCount();
-renderCart();
-
-// ==========================================
-// FOODIE'S - CHECKOUT FUNCTIONALITY
-// ==========================================
-
-function renderCheckout() {
-  const checkoutItems = document.getElementById("checkoutItems");
-
-  // Only execute on checkout page
-  if (!checkoutItems) return;
-
-  const checkoutLayout = document.getElementById("checkoutLayout");
-  const checkoutEmpty = document.getElementById("checkoutEmpty");
-
-  if (cart.length === 0) {
-    checkoutLayout.hidden = true;
-    checkoutEmpty.hidden = false;
-    return;
-  }
-
-  checkoutLayout.hidden = false;
-  checkoutEmpty.hidden = true;
-
-  let subtotal = 0;
-
-  checkoutItems.innerHTML = "";
-
-  cart.forEach((item) => {
-    const price = Number(item.price);
-    const quantity = Number(item.quantity);
-
-    subtotal += price * quantity;
-
-    const product = document.createElement("div");
-    product.className = "checkout-product";
-
-    const info = document.createElement("div");
-
-    const name = document.createElement("div");
-    name.className = "checkout-product-name";
-    name.textContent = item.name;
-
-    const quantityText = document.createElement("div");
-    quantityText.className = "checkout-product-quantity";
-    quantityText.textContent = "Quantity: " + quantity;
-
-    info.append(name, quantityText);
-
-    const amount = document.createElement("div");
-    amount.className = "checkout-product-price";
-    amount.textContent = "₹" + (price * quantity).toFixed(2);
-
-    product.append(info, amount);
-    checkoutItems.appendChild(product);
-  });
-
-  const deliveryFee = 40;
-  const grandTotal = subtotal + deliveryFee;
-
-  document.getElementById("checkoutSubtotal").textContent =
-    "₹" + subtotal.toFixed(2);
-
-  document.getElementById("checkoutDelivery").textContent =
-    "₹" + deliveryFee.toFixed(2);
-
-  document.getElementById("checkoutTotal").textContent =
-    "₹" + grandTotal.toFixed(2);
-}
-
-// Initialize checkout page
-renderCheckout();
-
-// 11. SYNC NAVBAR AUTH STATE (LOGIN -> MY ACCOUNT / ADMIN PANEL + LOGOUT)
-(function initNavbarAuthSync() {
-  const loginBtn = document.querySelector(".nav-actions .login-btn");
-  if (!loginBtn) return;
-
-  const scriptSrc = document.currentScript?.src;
-  const supabaseUrl = scriptSrc
-    ? new URL("./supabase.js", scriptSrc).href
-    : "../js/supabase.js";
-  const apiUrl = scriptSrc
-    ? new URL("./api.js", scriptSrc).href
-    : "../js/api.js";
-
-  async function updateAuthNav() {
-    try {
-      const [{ supabase }, { apiRequest }] = await Promise.all([
-        import(supabaseUrl),
-        import(apiUrl),
-      ]);
-
-      const applySession = async (session) => {
-        const existingLogout = document.getElementById("navLogoutBtn");
-
-        if (!session?.user) {
-          loginBtn.textContent = "Login";
-          loginBtn.setAttribute("href", "login.html");
-          if (existingLogout) existingLogout.remove();
-          return;
+        if (className) {
+            element.className = className;
         }
 
-        let role = session.user.app_metadata?.role || "customer";
-        try {
-          const profileRes = await apiRequest("/api/auth/profile");
-          if (profileRes?.user?.role) {
-            role = profileRes.user.role;
-          }
-        } catch {
-          // Fallback to metadata/profiles if backend profile check fails
+        if (text !== undefined) {
+            element.textContent = text;
         }
 
-        if (role === "admin") {
-          loginBtn.textContent = "Admin Panel";
-          loginBtn.setAttribute("href", "../admin/dashboard.html");
-        } else {
-          loginBtn.textContent = "My Account";
-          loginBtn.setAttribute("href", "customer-dashboard.html");
+        return element;
+    }
+
+    function money(value) {
+        return new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR"
+        }).format(Number(value));
+    }
+
+    function setText(id, value) {
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = value;
         }
-        loginBtn.style.whiteSpace = "nowrap";
+    }
 
-        if (!existingLogout && loginBtn.parentElement) {
-          const logoutBtn = document.createElement("button");
-          logoutBtn.type = "button";
-          logoutBtn.id = "navLogoutBtn";
-          logoutBtn.className = "cart-link";
-          logoutBtn.style.background = "none";
-          logoutBtn.style.border = "none";
-          logoutBtn.style.cursor = "pointer";
-          logoutBtn.style.padding = "0";
-          logoutBtn.style.fontFamily = "inherit";
-          logoutBtn.style.whiteSpace = "nowrap";
-          logoutBtn.textContent = "Logout";
+    // ======================================
+    // TOAST NOTIFICATIONS
+    // ======================================
 
-          logoutBtn.addEventListener("click", async () => {
-            logoutBtn.disabled = true;
-            try {
-              await supabase.auth.signOut();
-              window.location.href = "index.html";
-            } catch (err) {
-              console.error("Logout failed:", err);
-              logoutBtn.disabled = false;
+    function showToast(message, type = "success") {
+        let toast = document.getElementById(
+            "foodiesToast"
+        );
+
+        if (!toast) {
+            toast = document.createElement("div");
+
+            toast.id = "foodiesToast";
+            toast.setAttribute("role", "status");
+            toast.setAttribute("aria-live", "polite");
+
+            document.body.appendChild(toast);
+        }
+
+        window.clearTimeout(toastTimer);
+
+        toast.className =
+            `foodies-toast ${type}`;
+
+        toast.textContent = message;
+
+        window.requestAnimationFrame(() => {
+            toast.classList.add("visible");
+        });
+
+        toastTimer = window.setTimeout(() => {
+            toast.classList.remove("visible");
+        }, 3000);
+    }
+
+    window.showToast = showToast;
+
+    // ======================================
+    // MOBILE NAVIGATION
+    // ======================================
+
+    function initializeNavigation() {
+        const navbar = document.querySelector(".navbar");
+
+        const links = document.querySelector(
+            ".navbar .nav-links"
+        );
+
+        if (!navbar || !links) return;
+
+        let toggle = document.getElementById(
+            "menuToggle"
+        );
+
+        // Adds a mobile button on older cart
+        // and checkout templates if missing.
+        if (!toggle) {
+            toggle = createElement(
+                "button",
+                "menu-toggle",
+                "☰"
+            );
+
+            toggle.id = "menuToggle";
+            toggle.type = "button";
+
+            navbar.appendChild(toggle);
+        }
+
+        if (!links.id) {
+            links.id = "navLinks";
+        }
+
+        toggle.setAttribute(
+            "aria-controls",
+            links.id
+        );
+
+        function setMenu(open) {
+            links.classList.toggle("show", open);
+
+            toggle.setAttribute(
+                "aria-expanded",
+                String(open)
+            );
+
+            toggle.setAttribute(
+                "aria-label",
+                open
+                    ? "Close navigation menu"
+                    : "Open navigation menu"
+            );
+
+            toggle.textContent = open ? "×" : "☰";
+        }
+
+        setMenu(false);
+
+        toggle.addEventListener("click", () => {
+            setMenu(!links.classList.contains("show"));
+        });
+
+        links.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => {
+                setMenu(false);
+            });
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!navbar.contains(event.target)) {
+                setMenu(false);
             }
-          });
+        });
 
-          loginBtn.parentElement.appendChild(logoutBtn);
-        }
-      };
+        document.addEventListener("keydown", (event) => {
+            if (
+                event.key === "Escape" &&
+                links.classList.contains("show")
+            ) {
+                setMenu(false);
+                toggle.focus();
+            }
+        });
 
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      await applySession(session);
-
-      supabase.auth.onAuthStateChange((_event, nextSession) => {
-        applySession(nextSession);
-      });
-    } catch (error) {
-      console.warn("Unable to sync navbar auth state:", error);
+        window.addEventListener("resize", () => {
+            if (window.innerWidth > 900) {
+                setMenu(false);
+            }
+        });
     }
-  }
 
-  updateAuthNav();
+    // ======================================
+    // CART STORAGE
+    // ======================================
+
+    function readCart() {
+        try {
+            const stored = JSON.parse(
+                localStorage.getItem(
+                    CART_STORAGE_KEY
+                ) || "[]"
+            );
+
+            if (!Array.isArray(stored)) {
+                return [];
+            }
+
+            const items = new Map();
+
+            for (const item of stored) {
+                if (!item) continue;
+
+                const id = String(
+                    item.menuItemId ?? ""
+                ).trim();
+
+                const quantity = Number(item.quantity);
+                const price = Number(item.price);
+
+                if (
+                    !id ||
+                    !Number.isInteger(quantity) ||
+                    quantity < 1 ||
+                    !Number.isFinite(price) ||
+                    price < 0
+                ) {
+                    continue;
+                }
+
+                const previous = items.get(id);
+
+                items.set(id, {
+                    menuItemId: id,
+                    name: String(
+                        item.name || "Food item"
+                    ),
+                    price,
+                    quantity: Math.min(
+                        MAX_CART_QUANTITY,
+                        quantity +
+                        (previous?.quantity || 0)
+                    )
+                });
+            }
+
+            return [...items.values()];
+
+        } catch (error) {
+            console.error("Cart storage error:", error);
+            return [];
+        }
+    }
+
+    function commitCart(nextCart) {
+        try {
+            localStorage.setItem(
+                CART_STORAGE_KEY,
+                JSON.stringify(nextCart)
+            );
+
+            cart = nextCart;
+
+            refreshCartUI();
+
+            return true;
+
+        } catch (error) {
+            console.error("Unable to save cart:", error);
+
+            showToast(
+                "Could not save your cart. Check browser storage.",
+                "error"
+            );
+
+            return false;
+        }
+    }
+
+    function cartQuantity() {
+        return cart.reduce(
+            (sum, item) => sum + item.quantity,
+            0
+        );
+    }
+
+    function cartSubtotal() {
+        const paise = cart.reduce(
+            (sum, item) =>
+                sum +
+                Math.round(item.price * 100) *
+                item.quantity,
+            0
+        );
+
+        return paise / 100;
+    }
+
+    function updateCartCount() {
+        const total = cartQuantity();
+
+        document.querySelectorAll(
+            ".cart-count"
+        ).forEach((element) => {
+            element.textContent = String(total);
+        });
+    }
+
+    // ======================================
+    // ADD TO CART
+    // ======================================
+
+    function addToCart(name, price, menuItemId) {
+        const id = String(
+            menuItemId ?? ""
+        ).trim();
+
+        const numericPrice = Number(price);
+
+        if (
+            !id ||
+            !name ||
+            price === null ||
+            price === undefined ||
+            String(price).trim() === "" ||
+            !Number.isFinite(numericPrice) ||
+            numericPrice < 0
+        ) {
+            showToast(
+                "Dish information is unavailable.",
+                "error"
+            );
+
+            return;
+        }
+
+        const nextCart = cart.map(
+            (item) => ({ ...item })
+        );
+
+        const item = nextCart.find(
+            (entry) => entry.menuItemId === id
+        );
+
+        if (item) {
+            if (item.quantity >= MAX_CART_QUANTITY) {
+                showToast(
+                    "Maximum quantity per dish is 20.",
+                    "error"
+                );
+
+                return;
+            }
+
+            item.quantity += 1;
+            item.price = numericPrice;
+            item.name = String(name);
+
+        } else {
+            nextCart.push({
+                menuItemId: id,
+                name: String(name),
+                price: numericPrice,
+                quantity: 1
+            });
+        }
+
+        if (commitCart(nextCart)) {
+            showToast(
+                `${name} added to your cart.`
+            );
+        }
+    }
+
+    window.addToCart = addToCart;
+
+    // ======================================
+    // QUANTITY MANAGEMENT
+    // ======================================
+
+    function changeQuantity(index, amount) {
+        const nextCart = cart.map(
+            (item) => ({ ...item })
+        );
+
+        const item = nextCart[index];
+
+        if (!item) return;
+
+        const quantity = item.quantity + amount;
+
+        if (quantity > MAX_CART_QUANTITY) {
+            showToast(
+                "Maximum quantity per dish is 20.",
+                "error"
+            );
+
+            return;
+        }
+
+        if (quantity <= 0) {
+            nextCart.splice(index, 1);
+        } else {
+            item.quantity = quantity;
+        }
+
+        commitCart(nextCart);
+    }
+
+    function removeItem(index) {
+        const item = cart[index];
+
+        if (!item) return;
+
+        const nextCart = cart.filter(
+            (_, position) => position !== index
+        );
+
+        if (commitCart(nextCart)) {
+            showToast(
+                `${item.name} removed from cart.`
+            );
+        }
+    }
+
+    // ======================================
+    // CART ROW
+    // ======================================
+
+    function createCartRow(item, index) {
+        const row = createElement(
+            "div",
+            "cart-item"
+        );
+
+        const info = createElement(
+            "div",
+            "cart-item-info"
+        );
+
+        const name = createElement(
+            "h3",
+            "",
+            item.name
+        );
+
+        const price = createElement(
+            "p",
+            "",
+            `${money(item.price)} each`
+        );
+
+        const remove = createElement(
+            "button",
+            "remove-btn",
+            "Remove"
+        );
+
+        remove.type = "button";
+
+        remove.addEventListener("click", () => {
+            removeItem(index);
+        });
+
+        info.append(name, price, remove);
+
+        const controls = createElement(
+            "div",
+            "cart-item-controls"
+        );
+
+        const minus = createElement(
+            "button",
+            "quantity-btn",
+            "−"
+        );
+
+        const plus = createElement(
+            "button",
+            "quantity-btn",
+            "+"
+        );
+
+        minus.type = "button";
+        plus.type = "button";
+
+        minus.setAttribute(
+            "aria-label",
+            `Remove one ${item.name}`
+        );
+
+        plus.setAttribute(
+            "aria-label",
+            `Add one ${item.name}`
+        );
+
+        plus.disabled =
+            item.quantity >= MAX_CART_QUANTITY;
+
+        minus.addEventListener("click", () => {
+            changeQuantity(index, -1);
+        });
+
+        plus.addEventListener("click", () => {
+            changeQuantity(index, 1);
+        });
+
+        const quantity = createElement(
+            "span",
+            "quantity-number",
+            item.quantity
+        );
+
+        controls.append(
+            minus,
+            quantity,
+            plus
+        );
+
+        const total = createElement(
+            "div",
+            "cart-item-total",
+            money(item.price * item.quantity)
+        );
+
+        row.append(info, controls, total);
+
+        return row;
+    }
+
+    // ======================================
+    // CART PAGE
+    // ======================================
+
+    function renderCart() {
+        const container = document.getElementById(
+            "cartItems"
+        );
+
+        if (!container) return;
+
+        const checkoutButton =
+            document.getElementById("checkoutBtn");
+
+        container.replaceChildren();
+
+        if (!cart.length) {
+            const empty = createElement(
+                "div",
+                "empty-cart"
+            );
+
+            const link = createElement(
+                "a",
+                "primary-btn",
+                "Explore Menu"
+            );
+
+            link.href = "menu.html";
+
+            empty.append(
+                createElement(
+                    "h3",
+                    "",
+                    "Your cart is empty"
+                ),
+
+                createElement(
+                    "p",
+                    "",
+                    "Find your next favourite dish."
+                ),
+
+                link
+            );
+
+            container.appendChild(empty);
+
+        } else {
+            cart.forEach((item, index) => {
+                container.appendChild(
+                    createCartRow(item, index)
+                );
+            });
+        }
+
+        const quantity = cartQuantity();
+        const subtotal = cartSubtotal();
+
+        const deliveryFee =
+            cart.length ? CART_DELIVERY_FEE : 0;
+
+        setText(
+            "itemCount",
+            `${quantity} ${
+                quantity === 1 ? "item" : "items"
+            }`
+        );
+
+        setText("subtotal", money(subtotal));
+
+        setText(
+            "deliveryFee",
+            money(deliveryFee)
+        );
+
+        setText(
+            "grandTotal",
+            money(subtotal + deliveryFee)
+        );
+
+        if (checkoutButton) {
+            checkoutButton.disabled = !cart.length;
+        }
+    }
+
+    // ======================================
+    // CHECKOUT SUMMARY
+    // ======================================
+
+    function renderCheckout() {
+        const container = document.getElementById(
+            "checkoutItems"
+        );
+
+        if (!container) return;
+
+        const layout = document.getElementById(
+            "checkoutLayout"
+        );
+
+        const empty = document.getElementById(
+            "checkoutEmpty"
+        );
+
+        const confirmation = document.getElementById(
+            "orderConfirmation"
+        );
+
+        if (confirmation && !confirmation.hidden) {
+            return;
+        }
+
+        if (layout) {
+            layout.hidden = cart.length === 0;
+        }
+
+        if (empty) {
+            empty.hidden = cart.length !== 0;
+        }
+
+        container.replaceChildren();
+
+        if (!cart.length) return;
+
+        for (const item of cart) {
+            const row = createElement(
+                "div",
+                "checkout-product"
+            );
+
+            const description =
+                document.createElement("div");
+
+            description.append(
+                createElement(
+                    "div",
+                    "checkout-product-name",
+                    item.name
+                ),
+
+                createElement(
+                    "div",
+                    "checkout-product-quantity",
+                    `Quantity: ${item.quantity}`
+                )
+            );
+
+            const total = createElement(
+                "div",
+                "checkout-product-price",
+                money(item.price * item.quantity)
+            );
+
+            row.append(description, total);
+
+            container.appendChild(row);
+        }
+
+        const subtotal = cartSubtotal();
+
+        setText(
+            "checkoutSubtotal",
+            money(subtotal)
+        );
+
+        setText(
+            "checkoutDelivery",
+            money(CART_DELIVERY_FEE)
+        );
+
+        setText(
+            "checkoutTotal",
+            money(subtotal + CART_DELIVERY_FEE)
+        );
+    }
+
+    function refreshCartUI() {
+        updateCartCount();
+        renderCart();
+        renderCheckout();
+    }
+
+    // ======================================
+    // AUTHENTICATION NAVIGATION
+    // ======================================
+
+    async function initializeAuthenticationNavigation() {
+        const login = document.querySelector(
+            ".nav-actions .login-btn"
+        );
+
+        if (!login) return;
+
+        try {
+            const [
+                { supabase },
+                { apiRequest }
+            ] = await Promise.all([
+                import("./supabase.js"),
+                import("./api.js")
+            ]);
+
+            const { data, error } =
+                await supabase.auth.getSession();
+
+            if (error) throw error;
+
+            if (!data.session) {
+                login.textContent = "Login";
+                login.href = "/templates/login.html";
+                return;
+            }
+
+            const { user } = await apiRequest(
+                "/api/auth/profile"
+            );
+
+            if (user?.role === "admin") {
+                login.textContent = "Admin panel";
+                login.href = "/admin/dashboard.html";
+
+            } else {
+                login.textContent = "My account";
+
+                login.href =
+                    "/templates/customer-dashboard.html";
+            }
+
+            if (
+                document.getElementById("navLogoutBtn")
+            ) {
+                return;
+            }
+
+            const logout = createElement(
+                "button",
+                "cart-link",
+                "Logout"
+            );
+
+            logout.id = "navLogoutBtn";
+            logout.type = "button";
+
+            logout.addEventListener("click", async () => {
+                logout.disabled = true;
+
+                try {
+                    const { error } =
+                        await supabase.auth.signOut();
+
+                    if (error) throw error;
+
+                    window.location.assign(
+                        "/templates/index.html"
+                    );
+
+                } catch (error) {
+                    showToast(
+                        "Unable to log out. Please try again.",
+                        "error"
+                    );
+
+                    logout.disabled = false;
+                }
+            });
+
+            login.parentElement.appendChild(logout);
+
+        } catch (error) {
+            console.warn(
+                "Authentication navigation:",
+                error.message
+            );
+        }
+    }
+
+    // ======================================
+    // EVENT LISTENERS
+    // ======================================
+
+    function initializeApplication() {
+        initializeNavigation();
+
+        document.addEventListener("click", (event) => {
+            const button =
+                event.target.closest(".add-btn");
+
+            if (!button || button.disabled) return;
+
+            addToCart(
+                button.dataset.name,
+                button.dataset.price,
+                button.dataset.menuItemId
+            );
+        });
+
+        document.getElementById(
+            "checkoutBtn"
+        )?.addEventListener("click", () => {
+            if (cart.length) {
+                window.location.href = "checkout.html";
+            }
+        });
+
+        window.addEventListener("storage", (event) => {
+            if (
+                event.key === CART_STORAGE_KEY ||
+                event.key === null
+            ) {
+                cart = readCart();
+                refreshCartUI();
+            }
+        });
+
+        window.addEventListener("pageshow", (event) => {
+            if (event.persisted) {
+                cart = readCart();
+                refreshCartUI();
+            }
+        });
+
+        refreshCartUI();
+
+        initializeAuthenticationNavigation();
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener(
+            "DOMContentLoaded",
+            initializeApplication,
+            { once: true }
+        );
+    } else {
+        initializeApplication();
+    }
+
 })();

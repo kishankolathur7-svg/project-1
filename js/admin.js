@@ -1,343 +1,242 @@
 import { apiRequest } from "./api.js";
-import { supabase } from "./supabase.js";
+import { logout } from "./auth.js";
 
-// ==========================================
-// FOODIE'S - SUPABASE ADMIN DASHBOARD
-// ==========================================
+const elements = {
+    table: document.getElementById("ordersTableBody"),
+    search: document.getElementById("orderSearch"),
+    filter: document.getElementById("statusFilter"),
+    refresh: document.getElementById("refreshOrders"),
+    message: document.getElementById("adminMessage")
+};
 
-let allOrders = [];
-let currentUser = null;
+let orders = [];
+let loading = false;
 
-const tableBody = document.getElementById("ordersTableBody");
-const searchInput = document.getElementById("orderSearch");
-const statusFilter = document.getElementById("statusFilter");
-const refreshButton = document.getElementById("refreshOrders");
-const adminMessage = document.getElementById("adminMessage");
+const statuses = [
+    "Placed",
+    "Preparing",
+    "Ready",
+    "Out for Delivery",
+    "Delivered",
+    "Completed",
+    "Cancelled"
+];
 
-const STATUSES = ["Placed", "Preparing", "Ready", "Completed", "Cancelled"];
+const currency = new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR"
+});
 
-// 1. MESSAGE DISPLAY
-
-function showMessage(message, isError = false) {
-  if (!adminMessage) return;
-
-  adminMessage.textContent = message;
-  adminMessage.style.color = isError ? "#c0392b" : "#27834b";
+function showMessage(text, error = false) {
+    elements.message.textContent = text;
+    elements.message.style.color = error ? "#b42318" : "#27834b";
 }
 
-// 2. CURRENCY FORMAT
+function setStat(id, value) {
+    const element = document.getElementById(id);
 
-function formatCurrency(amount) {
-  return (
-    "₹" +
-    Number(amount || 0).toLocaleString("en-IN", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
-  );
+    if (element) element.textContent = value;
 }
 
-// 3. VERIFY ADMIN SESSION
+function createCell(value) {
+    const cell = document.createElement("td");
+    cell.textContent = String(value ?? "—");
 
-async function verifyAdmin() {
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !authData.user) {
-    window.location.replace("../templates/login.html");
-    return false;
-  }
-
-  currentUser = authData.user;
-
-  try {
-    const verifyRes = await apiRequest("/api/admin/verify");
-    if (!verifyRes?.success) {
-      throw new Error("Administrator access required.");
-    }
-    const nameElement = document.querySelector(".admin-profile strong");
-    if (nameElement) {
-      nameElement.textContent =
-        currentUser.user_metadata?.full_name ||
-        currentUser.user_metadata?.name ||
-        "Administrator";
-    }
-    showMessage("Connected securely to Foodie's backend.");
-    return true;
-  } catch {
-    await supabase.auth.signOut();
-    window.location.replace("../templates/login.html");
-    return false;
-  }
+    return cell;
 }
 
-// 4. FETCH ORDERS FROM BACKEND API
+function renderOrders() {
+    const query = elements.search.value.trim().toLowerCase();
+    const selected = elements.filter.value.toLowerCase();
 
-async function fetchOrders() {
-  showMessage("Loading orders...");
+    const filtered = orders.filter((order) => {
+        const searchable = [
+            order.order_number,
+            order.customer_name,
+            order.customer_phone
+        ].join(" ").toLowerCase();
 
-  if (refreshButton) {
-    refreshButton.disabled = true;
-  }
-
-  try {
-    const result = await apiRequest("/api/admin/orders");
-    allOrders = result?.orders || [];
-
-    updateStatistics();
-    displayOrders();
-
-    showMessage(
-      `Successfully loaded ${allOrders.length} orders from database.`,
-    );
-  } catch (error) {
-    console.error("Unable to load orders:", error);
-
-    showMessage("Unable to load orders: " + error.message, true);
-
-    tableBody.innerHTML = `
-            <tr>
-                <td colspan="6" class="empty-orders">
-                    Unable to load orders. Check your connection and permissions.
-                </td>
-            </tr>
-        `;
-  } finally {
-    if (refreshButton) {
-      refreshButton.disabled = false;
-    }
-  }
-}
-
-// 5. UPDATE DASHBOARD STATISTICS
-
-function updateStatistics() {
-  const totalOrders = allOrders.length;
-
-  const totalRevenue = allOrders.reduce((total, order) => {
-    if (String(order.status || "").toLowerCase() === "cancelled") return total;
-
-    return total + Number(order.total || 0);
-  }, 0);
-
-  const pendingOrders = allOrders.filter((order) =>
-    ["pending", "placed", "confirmed", "preparing", "ready"].includes(
-      String(order.status || "").toLowerCase(),
-    ),
-  ).length;
-
-  const completedOrders = allOrders.filter((order) =>
-    ["completed", "delivered"].includes(
-      String(order.status || "").toLowerCase(),
-    ),
-  ).length;
-
-  document.getElementById("totalOrders").textContent = totalOrders;
-
-  document.getElementById("totalRevenue").textContent =
-    formatCurrency(totalRevenue);
-
-  document.getElementById("pendingOrders").textContent = pendingOrders;
-
-  document.getElementById("completedOrders").textContent = completedOrders;
-}
-
-// 6. CREATE TABLE CELL
-
-function createCell(text, className = "") {
-  const cell = document.createElement("td");
-  cell.textContent = text;
-
-  if (className) {
-    cell.className = className;
-  }
-
-  return cell;
-}
-
-// 7. DISPLAY ORDERS
-
-function displayOrders() {
-  if (!tableBody) return;
-
-  const searchText = searchInput?.value.trim().toLowerCase() || "";
-
-  const selectedStatus = statusFilter?.value || "all";
-
-  const filteredOrders = allOrders.filter((order) => {
-    const orderNumber = order.order_number || "";
-    const customerName = order.customer_name || "";
-    const customerPhone = order.customer_phone || "";
-
-    const matchesSearch =
-      orderNumber.toLowerCase().includes(searchText) ||
-      customerName.toLowerCase().includes(searchText) ||
-      customerPhone.includes(searchText);
-
-    const matchesStatus =
-      selectedStatus === "all" ||
-      String(order.status || "").toLowerCase() === selectedStatus.toLowerCase();
-
-    return matchesSearch && matchesStatus;
-  });
-
-  tableBody.replaceChildren();
-
-  if (filteredOrders.length === 0) {
-    const row = document.createElement("tr");
-    const cell = createCell("No matching orders found.");
-
-    cell.colSpan = 6;
-    cell.className = "empty-orders";
-
-    row.appendChild(cell);
-    tableBody.appendChild(row);
-    return;
-  }
-
-  filteredOrders.forEach((order) => {
-    const row = document.createElement("tr");
-
-    const orderId = order.order_number || "Unknown";
-    const status = order.status || "Placed";
-    const items = order.items || [];
-
-    // Order ID
-    const idCell = createCell(orderId, "order-id");
-
-    // Customer details
-    const customerCell = document.createElement("td");
-
-    const name = document.createElement("strong");
-    name.className = "customer-name";
-    name.textContent = order.customer_name || "Unknown customer";
-
-    const phone = document.createElement("small");
-    phone.className = "customer-phone";
-    phone.textContent = order.customer_phone || "No phone number";
-
-    const address = document.createElement("small");
-    address.className = "customer-phone";
-    address.textContent = [order.delivery_address, order.city, order.pincode]
-      .filter(Boolean)
-      .join(", ");
-
-    customerCell.append(name, phone, address);
-
-    // Ordered items
-    const itemNames = items
-      .map((item) => `${item.item_name} × ${item.quantity}`)
-      .join(", ");
-
-    const itemsCell = createCell(itemNames || "No items");
-
-    // Amount
-    const amountCell = createCell(formatCurrency(order.total));
-
-    // Status badge
-    const statusCell = document.createElement("td");
-    const badge = document.createElement("span");
-
-    badge.className = "order-status status-" + status.toLowerCase();
-
-    badge.textContent = status;
-    statusCell.appendChild(badge);
-
-    // Status selector
-    const actionCell = document.createElement("td");
-    const select = document.createElement("select");
-
-    select.className = "status-select";
-
-    STATUSES.forEach((statusOption) => {
-      const option = document.createElement("option");
-
-      option.value = statusOption;
-      option.textContent = statusOption;
-      option.selected =
-        statusOption.toLowerCase() === String(status || "").toLowerCase();
-
-      select.appendChild(option);
+        return searchable.includes(query) && (
+            selected === "all" ||
+            String(order.status).toLowerCase() === selected
+        );
     });
 
-    select.addEventListener("change", async () => {
-      await updateOrderStatus(order.id, select);
-    });
+    elements.table.replaceChildren();
 
-    actionCell.appendChild(select);
+    if (!filtered.length) {
+        const row = document.createElement("tr");
+        const empty = createCell("No matching orders.");
 
-    row.append(
-      idCell,
-      customerCell,
-      itemsCell,
-      amountCell,
-      statusCell,
-      actionCell,
-    );
+        empty.colSpan = 6;
+        empty.className = "empty-orders";
 
-    tableBody.appendChild(row);
-  });
-}
-
-// 8. UPDATE ORDER STATUS IN SUPABASE
-
-async function updateOrderStatus(orderId, select) {
-  const newStatus = select.value;
-
-  select.disabled = true;
-
-  try {
-    const result = await apiRequest(
-      `/api/orders/${encodeURIComponent(orderId)}/status`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ status: newStatus }),
-      }
-    );
-
-    const order = allOrders.find((item) => item.id === orderId);
-
-    if (order && result?.order) {
-      order.status = result.order.status;
+        row.appendChild(empty);
+        elements.table.appendChild(row);
+        return;
     }
 
-    updateStatistics();
-    displayOrders();
+    for (const order of filtered) {
+        const row = document.createElement("tr");
 
-    showMessage(`Order status successfully updated to ${newStatus}.`);
-  } catch (error) {
-    console.error("Status update failed:", error);
+        const items = (order.items || [])
+            .map((item) => `${item.item_name} × ${item.quantity}`)
+            .join(", ");
 
-    showMessage("Unable to update order: " + error.message, true);
+        const action = document.createElement("td");
 
-    await fetchOrders();
-  } finally {
-    select.disabled = false;
-  }
+        const select = document.createElement("select");
+        select.className = "status-select";
+
+        select.setAttribute(
+            "aria-label",
+            `Status for ${order.order_number}`
+        );
+
+        for (const status of statuses) {
+            const option = document.createElement("option");
+
+            option.value = status;
+            option.textContent = status;
+            option.selected = order.status === status;
+
+            select.appendChild(option);
+        }
+
+        select.addEventListener("change", async () => {
+            select.disabled = true;
+
+            try {
+                await apiRequest(
+                    `/api/orders/${encodeURIComponent(order.id)}/status`,
+                    {
+                        method: "PATCH",
+                        body: JSON.stringify({
+                            status: select.value
+                        })
+                    }
+                );
+
+                await loadDashboard();
+
+            } catch (error) {
+                showMessage(error.message, true);
+                select.value = order.status;
+                select.disabled = false;
+            }
+        });
+
+        action.appendChild(select);
+
+        row.append(
+            createCell(order.order_number),
+            createCell(order.customer_name),
+            createCell(items),
+            createCell(currency.format(Number(order.total))),
+            createCell(order.status),
+            action
+        );
+
+        elements.table.appendChild(row);
+    }
 }
 
-// 9. SEARCH AND FILTER EVENTS
+async function loadDashboard() {
+    if (loading) return;
 
-searchInput?.addEventListener("input", displayOrders);
+    loading = true;
+    elements.refresh.disabled = true;
+    showMessage("Loading restaurant information…");
 
-statusFilter?.addEventListener("change", displayOrders);
+    try {
+        const [statistics, results] = await Promise.all([
+            apiRequest("/api/admin/dashboard"),
+            apiRequest("/api/admin/orders")
+        ]);
 
-refreshButton?.addEventListener("click", fetchOrders);
+        const stats = statistics.dashboard;
 
-// 10. INITIALIZE DASHBOARD
+        orders = results.orders || [];
+
+        setStat("totalOrders", stats.total_orders);
+        setStat("totalRevenue", currency.format(
+            Number(stats.total_revenue)
+        ));
+        setStat("pendingOrders", stats.pending_orders);
+        setStat("completedOrders", stats.delivered_orders);
+
+        const revenueCaption =
+            document.getElementById("totalRevenue")?.nextElementSibling;
+
+        if (revenueCaption) {
+            revenueCaption.textContent = "Collected payments";
+        }
+
+        renderOrders();
+
+        showMessage(`${orders.length} orders loaded successfully.`);
+
+    } catch (error) {
+        showMessage(error.message, true);
+
+    } finally {
+        loading = false;
+        elements.refresh.disabled = false;
+    }
+}
+
+function addLogoutButton() {
+    const container = document.querySelector(".sidebar-bottom");
+
+    if (!container) return;
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "refresh-btn";
+    button.textContent = "Admin logout";
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+
+        try {
+            await logout();
+            window.location.replace("/admin/login.html");
+
+        } catch (error) {
+            showMessage(error.message, true);
+            button.disabled = false;
+        }
+    });
+
+    container.appendChild(button);
+}
 
 async function initializeDashboard() {
-  if (!tableBody) return;
+    try {
+        await apiRequest("/api/admin/verify");
 
-  try {
-    const isAdmin = await verifyAdmin();
+        elements.filter.replaceChildren(
+            new Option("All orders", "all"),
+            ...statuses.map((status) => new Option(status, status))
+        );
 
-    if (!isAdmin) return;
+        elements.search.addEventListener("input", renderOrders);
+        elements.filter.addEventListener("change", renderOrders);
+        elements.refresh.addEventListener("click", loadDashboard);
 
-    await fetchOrders();
-  } catch (error) {
-    console.error("Dashboard initialization failed:", error);
-    showMessage(error.message, true);
-  }
+        addLogoutButton();
+
+        await loadDashboard();
+
+    } catch (error) {
+        if ([401, 403].includes(error.status)) {
+            window.location.replace("/admin/login.html");
+            return;
+        }
+
+        showMessage(error.message, true);
+    }
 }
 
 initializeDashboard();

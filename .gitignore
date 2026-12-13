@@ -1,4 +1,38 @@
+<<<<<<< HEAD
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+.venv-local/
+venv/
+env/
+
+# Environment configuration
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+
+# Local databases
+*.db
+*.sqlite3
+=======
 __pycache__/
 *.pyc
 .venv/
 .envgit
+>>>>>>> origin/main
