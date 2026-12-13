@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Python
 __pycache__/
 *.py[cod]
@@ -8,31 +7,20 @@ htmlcov/
 
 # Virtual environments
 .venv/
-.venv-local/
+.venv-*/
 venv/
 env/
 
-# Environment configuration
+# Environment files
 .env
 .env.*
+.envgit
 !.env.example
 
-# Logs
+# Logs and local files
 *.log
-
-# Operating system
 .DS_Store
 Thumbs.db
-
-# Editors
 .idea/
-
-# Local databases
 *.db
 *.sqlite3
-=======
-__pycache__/
-*.pyc
-.venv/
-.envgit
->>>>>>> origin/main
